@@ -1,0 +1,145 @@
+/* four small charts, two by two */
+.charts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5) var(--s-4);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.chart figcaption {
+  font-size: var(--t-footnote);
+  font-weight: 600;
+}
+
+.chart figcaption span {
+  font-weight: 400;
+  color: var(--label-2);
+}
+
+/* The plot: a hairline at the top of the scale and one at zero, with the columns between them. The band under
+   the zero line (--band) holds the sections' numbers, and the space over the top line a column's figure. */
+.plot {
+  --band: 20px;
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  min-height: 132px;
+  padding-top: 18px;
+  background:
+    linear-gradient(var(--separator), var(--separator)) 0 18px / 100% 1px no-repeat,
+    linear-gradient(var(--separator-strong), var(--separator-strong)) 0 calc(100% - var(--band)) / 100% 1px no-repeat;
+}
+
+/* the figure at the top of the scale */
+.tick {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  font-size: 11px;
+  color: var(--label-2);
+}
+
+/* a section's place in the plot: the whole height is its target */
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+/* from the zero line to the top of the scale */
+.track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+/* a column: thin, square on the zero line, rounded at its end */
+.bar {
+  position: relative;
+  width: min(14px, 62%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: #74747a;
+  transition:
+    height var(--dur-slow) var(--spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.slot:hover .bar,
+.slot[data-pointed="true"] .bar {
+  background: #a6a6ad;
+}
+
+.slot[aria-pressed="true"] .bar {
+  background: var(--red);
+}
+
+/* the figure, over the column's end */
+.value {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  translate: -50% 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* the first and last columns' figures stay inside the plot */
+.slot:first-of-type .value {
+  left: 0;
+  translate: -4px 0;
+}
+
+.slot:last-of-type .value {
+  right: 0;
+  left: auto;
+  translate: 4px 0;
+}
+
+.no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: var(--band);
+  font-size: 11px;
+}
+
+.slot[aria-pressed="true"] .no {
+  font-weight: 600;
+  color: var(--label);
+}
+
+.slot:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

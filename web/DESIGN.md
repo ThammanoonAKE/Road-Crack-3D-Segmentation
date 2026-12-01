@@ -60,10 +60,19 @@ Each material combines:
 | Capsule buttons | `ui.primary`, `ui.secondary` | Primary is tinted red glass; secondary is clear glass; both are 48 px high |
 | Before/after slider | `CompareSlider` | `role="slider"`; arrow keys (Shift for ×5), Home/End; the knob is a glass lens |
 | Live point cloud | `HeroCloud` | Section 2 as about 180,000 points (react-three-fiber, drei); the stage is dark until it forms. The hero photograph is only its fallback |
+| Dashboard | `demo/Dashboard` | The `/demo` page. Four glass tiles add every survey up: a label, a large figure that counts up when the page opens (`demo/CountUp`), and a line that says what the figure is made of. The share of the surface that is crack is red. Under them each survey is one card: its map on the left; on the right its name and when it was, its sections' pictures, its totals and the view's one red button, whose words say what it leads to (*view the 8 sections*). The survey's name is a link that covers the whole card. The page is short enough for the first card's button to be in view on a laptop screen without scrolling |
+| Survey page | `demo/SurveyApp` | A survey's sections (`/demo/2026-11-02`). Over the title, the way back to the dashboard and one line that says how to choose a section; beside it, four glass tiles add the survey's sections up. Under them one glass window holds the map, the row of pictures under it and the chosen section's record, and under that two panels hold the table and the charts. A section is chosen on the map, from the row of pictures, in the table, in a chart or with the record's two arrows; pointing at it in one place marks it in the others. The chosen one is kept in the address (`#3`). The window is as tall as the screen leaves room for, so the button that opens the viewer is in view without scrolling; on a narrow screen everything stacks |
+| Section map | `demo/SectionMap` | Where the sections are, drawn to scale over a dark street map of the area (one picture served with the site, made from OpenStreetMap and credited on the plot), with north up and a scale bar. Numbers closer than they are wide are moved apart and joined to a dot at their position. On a survey's page a number is a button and the chosen one is white; on the dashboard's card the map is a picture, with smaller numbers |
+| Picture row | `demo/SurveyApp` | The sections' pictures in a row under the map, each a button: the plainest way to choose a section. The chosen one is at full strength inside a white ring, the others dimmed |
+| Section record | `demo/SurveyApp` | The chosen section: its picture with the crack-highlight switch, its name beside two arrows, its coordinates (a link to a street map), its damage level beside the name, the share of its surveyed surface that is crack as a red figure, the crack length of each width as one thin bar split in three, labelled as by width, with each level's name, share and range of widths under it (grey, orange, red; the words stay in the labels' colours), four measured figures in a row, and the view's one red button, which opens it in the viewer |
+| Section table | `demo/SectionTable` | Every section's figures. A heading sorts by its column, and again to reverse (`aria-sort`); a row chooses its section; the arrow at a row's end opens the viewer. The table is a container and drops columns by its own width: the surface, then the mean width, then the crack area |
+| Damage level | `demo/Severity` | A section's level by the Department of Highways' criteria (`lib/severity.ts`): a small capsule with three bars, as many filled as the level is high, and the level's name. The bars carry the level without colour; the colour repeats it (low grey, medium orange `#ff9f0a`, high the cracks' red). Shown beside the section's name in its record and as a column of the table. The orange is used only for the medium level |
+| Section charts | `demo/SectionCharts` | Four small column charts, one measure each, since the four are on different scales. Columns keep the sections' order in every chart. They are thin (14 px), square on the zero line and rounded at the end; the chosen section's is red and the rest grey, and only the chosen (or the pointed) section's figure is written over its column. The scale's top is a clean number with room under it for that figure. A column is a button; every figure is also in the table |
+| Method window | `Method`, `MethodStage` | The six steps of the method in one glass window that is held in view while the page scrolls past it: a three.js scene on the hero's points, and beside it the text of the step being shown under a bar of six equal parts (each a button that scrolls to its step). On a small screen the scene is held under the navigation bar instead and the steps scroll beneath it as cards, the one being shown at full strength |
 | Crack reveal | `CrackReveal` | A photograph with its detected cracks: one fragment shader on a WebGL canvas, with the hero's red, front and pulse. Used by `/detect` and by the home page's last section. Painted once on a 2D canvas without WebGL |
 | Photo frame | `detect/DetectApp` | The `/detect` page: a glass frame that takes the photo's shape, a drop target with a file button, a status chip over the photo, and a bar with the result figures, the view control and *choose another photo* |
 | Crack trace | `CrackTrace` | Centre lines traced from section 2, drawn over the hero photograph when the point cloud is not shown; static under reduced motion |
-| Inset grouped list | `Method`, viewer sheet | iOS Settings-style rows with inset hairline separators |
+| Inset grouped list | Viewer sheet | iOS Settings-style rows with inset hairline separators |
 | Floating toolbar | `viewer/ViewerApp` | Tab-bar capsule: highlight (labelled), auto-rotate, reset, full screen, panel |
 
 ## Motion
@@ -73,24 +82,34 @@ Motion shows the data or answers the pointer. Nothing moves only for decoration.
 | Where | What moves | How |
 |---|---|---|
 | Hero | The road condenses out of dust, a scan line crosses it, the camera drifts and leans towards the mouse; in *Crack trace* the red spreads along the cracks from the middle | `HeroCloud`: one shader on a three.js point cloud, drei `Sparkles` for the dust |
+| Method | The scene follows the step being read: a phone walks a loop round the road; the cameras appear along it with the sparse points; the road swells into the coloured model; three unseen views appear and each one's pass sharpens it; the cameras turn red in turn and the cracks on their side turn red; then a browser frame, the model turning and the highlight switching on and off. The scroll drives it: each step has an equal share of the scroll, its part of the bar fills as the page moves, and the scene is at that place in the step's animation, so scrolling back runs it backwards and scrolling fast runs it fast. The step's text leaves upwards through a blur and the next arrives from below | `MethodStage`: one shader for the points and one for every line; `Method` finds the step from the scroll position |
 | Sections of the home page | Each part plays an entrance as it scrolls into view. Kickers slide in from the left, titles come out of a blur, cards and panels rise one after another, the method steps arrive from the right with their numbers springing in, the Edge AI clip and its table come from opposite sides, the figure tiles zoom in, table rows follow their panel, and the red bars fill from the left | `data-reveal` rules in `globals.css`, started by `ScrollReveal` (an IntersectionObserver) |
 | `/detect` and the home page's last section | A scan line sweeps the photo while the detector works; when it finishes, the red spreads along the detected cracks from the middle of the photo and then pulses. *Crack trace* replays it, *Highlight* dims the rest | `CrackReveal`: the hero's shader constants on a photograph |
-| Section cards | A card leans towards the mouse and a highlight follows it | `SectionGrid`: CSS variables set on `pointermove` |
+| `/demo` | When the page opens the tiles rise one after another with their figures counting up, then the cards. A card rises a little under the mouse | `demo/Dashboard`: CSS animations that play once, and `demo/CountUp` |
+| A survey's page | Changing section cross-fades the picture and moves the crack-share bar to its new length; the highlight switch fades the red in and out; sorting the table is immediate | `demo/SurveyApp`: every section's pictures are stacked, and only opacity changes |
 | Viewer | The camera glides down to its opening pose when a section has loaded | `SplatController.flyIn` |
 
 **Fallbacks:**
-- Under `prefers-reduced-motion: reduce` the hero keeps its photograph, entrances do not play, cards
-  do not lean and the viewer opens on its pose.
+- Under `prefers-reduced-motion: reduce` the hero keeps its photograph, entrances do not play, the
+  dashboard's figures do not count and its tiles and cards do not rise, a survey's page changes section at
+  once and the viewer opens on its pose.
 - The point cloud is also skipped when the browser asks to save data or has no WebGL.
+- Under reduced motion the method scene shows each step's finished state as a still picture, and the text
+  changes at once. The scene is left out, and the steps are plain cards one under another, when the browser
+  asks to save data, has no WebGL or runs no JavaScript.
 - Under reduced motion `CrackReveal` shows the finished result at once, with no scan line and no pulse. It stops
   drawing while it is off screen.
 - Entrances hide nothing until `ScrollReveal` runs, so without JavaScript every element is in place. Elements
   already on screen when the page opens are left as they are.
-- The hero stops drawing while it is scrolled out of view, and drops to 1× pixel density if frames slow down.
+- The hero and the method stage stop drawing while they are scrolled out of view, and drop to 1× pixel density
+  if frames slow down.
 
 ## Rules
 
 **Red is for cracks, and for one primary action per view.** Nothing else uses it.
+
+**No effects for their own sake.** No glows, and no highlight that follows the mouse: the owner asked for both
+to be taken off the dashboard. A surface answers the pointer by rising a little or changing its fill.
 
 **Glass sits on content, not on glass.**
 - Panels float over the photograph or the reconstruction.

@@ -19,6 +19,16 @@
 //   4. Length: each branch is stepped along in strides of STEP and the strides' straight lengths are summed, so
 //      the result is the length at that scale, whatever the grid's cell.
 //   5. Mean width = crack area / crack length.
+//   6. Opening width. The labelled band is wider than the crack's opening, which shows as a dark core along it.
+//      The road's brightness is drawn again on a grid FINE times finer. Every STEP along a centre line, a
+//      profile PROFILE long each way is taken across it. The uncracked road beside the band gives the profile's
+//      background level, the darkest point inside the band its floor, and the opening is the width of the dip
+//      at half its depth, less the blur the grid itself adds. Where the floor is less than MIN_CONTRAST darker
+//      than the background there is no core to measure: the crack is finer than the reconstruction shows, and
+//      counts as 0. opening_mm is the median over all profiles, and `levels` the share of them (so, of the
+//      crack length) in each of the Department of Highways' levels for cracks in concrete pavement: up to 3 mm
+//      low, 3 to 6 mm medium, over 6 mm high (lib/severity.ts). --maps also writes hole_<n>_opening.png: the
+//      fine grid in grey, with each measured opening drawn across its crack in that level's colour.
 //
 // Units: export_web_splat.py scales each section so that the phone was 1.5 units above the road, so a unit is a
 // metre only as far as the phone was really held 1.5 m high. Lengths and widths scale with that height, areas with
@@ -38,6 +48,11 @@ const ISLAND = 1e-3; // m2: unlabelled islands below 10 cm2 inside a crack do no
 const SPUR = 0.025; // m: free-ended centre-line branches shorter than this are thinning artefacts
 const STEP = 0.01; // m: the stride the centre lines are measured with
 const MAX_REACH = 0.25; // m: a Gaussian's footprint is cut off this far from its centre
+const FINE = 2; // the opening is measured on a grid this many times finer than --cell
+const PROFILE = 0.04; // m: how far each way a profile across a crack reaches
+const TANGENT = 0.008; // m: a crack's direction at a point is taken over this far each way along its centre line
+const MIN_CONTRAST = 0.15; // a core less than this much darker than the road beside it is not measured
+const LEVEL_MM = [3, 6]; // Department of Highways: up to 3 mm is low, up to 6 mm medium, over that high
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -70,6 +85,8 @@ function measure(n) {
   const cx = new Float32Array(count), cz = new Float32Array(count), alpha = new Float32Array(count);
   const ia = new Float32Array(count), ib = new Float32Array(count), ic = new Float32Array(count);
   const rx = new Float32Array(count), rz = new Float32Array(count); // 3-sigma reach along x and z
+  const sxx = new Float32Array(count), szz = new Float32Array(count), sxz = new Float32Array(count); // before the blur
+  const grey = new Float32Array(count); // brightness, 0 to 255
   const rgb = mapsDir ? new Uint8Array(count * 3) : null;
   const centre = new THREE.Vector3(), scale = new THREE.Vector3(), quat = new THREE.Quaternion();
   const colour = new THREE.Vector4(), m = new THREE.Matrix4();
@@ -88,6 +105,8 @@ function measure(n) {
     const xz = e[0] * e[2] * s0 + e[4] * e[6] * s1 + e[8] * e[10] * s2;
     const det = xx * zz - xz * xz;
     cx[i] = centre.x; cz[i] = centre.z; alpha[i] = colour.w / 255;
+    sxx[i] = xx - blur; szz[i] = zz - blur; sxz[i] = xz;
+    grey[i] = 0.299 * colour.x + 0.587 * colour.y + 0.114 * colour.z;
     ia[i] = zz / det; ib[i] = -xz / det; ic[i] = xx / det;
     rx[i] = Math.min(3 * Math.sqrt(xx), reach); rz[i] = Math.min(3 * Math.sqrt(zz), reach);
     if (rgb) rgb.set([colour.x, colour.y, colour.z], i * 3);
@@ -258,6 +277,95 @@ function measure(n) {
     }
   }
 
+  // Opening width. The road's brightness on the fine grid: fine cell (j, k) has its middle at (j + 0.5, k + 0.5).
+  const fine = cell / FINE, fineM = cellM / FINE, WF = W * FINE, HF = H * FINE;
+  const totalF = new Float32Array(WF * HF), greyF = new Float32Array(WF * HF);
+  const blurF = (0.5 * fine) ** 2;
+  for (let i = 0; i < count; i++) {
+    const xx = sxx[i] + blurF, zz = szz[i] + blurF, xz = sxz[i], det = xx * zz - xz * xz;
+    const a = zz / det * fine * fine, b = -xz / det * fine * fine, c = xx / det * fine * fine;
+    const reachX = Math.min(3 * Math.sqrt(xx), reach) / fine, reachZ = Math.min(3 * Math.sqrt(zz), reach) / fine;
+    const u = (cx[i] - x0) / fine, v = (cz[i] - z0) / fine;
+    const j0 = Math.max(0, Math.floor(u - reachX)), j1 = Math.min(WF - 1, Math.floor(u + reachX));
+    const k0 = Math.max(0, Math.floor(v - reachZ)), k1 = Math.min(HF - 1, Math.floor(v + reachZ));
+    for (let k = k0; k <= k1; k++) {
+      const dz = k + 0.5 - v;
+      for (let j = j0; j <= j1; j++) {
+        const dx = j + 0.5 - u;
+        const q = a * dx * dx + 2 * b * dx * dz + c * dz * dz;
+        if (q > 9) continue;
+        const w = alpha[i] * Math.exp(-0.5 * q), at = k * WF + j;
+        totalF[at] += w;
+        greyF[at] += w * grey[i];
+      }
+    }
+  }
+  // brightness at a point of the fine grid, between the four cells round it; NaN where the road is not drawn
+  const brightness = (x, y) => {
+    const j = Math.floor(x - 0.5), k = Math.floor(y - 0.5), fx = x - 0.5 - j, fy = y - 0.5 - k;
+    if (j < 0 || k < 0 || j + 1 >= WF || k + 1 >= HF) return NaN;
+    let sum = 0;
+    for (const [dj, dk, weight] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+      const at = (k + dk) * WF + j + dj;
+      if (totalF[at] < COVERED) return NaN;
+      sum += weight * greyF[at] / totalF[at];
+    }
+    return sum;
+  };
+  const half = Math.round(PROFILE / fineM) * 2; // a profile's samples each way, half a fine cell apart
+  const along = Math.max(2, Math.round(TANGENT / cellM));
+  const ownBlur = 2.355 * 0.5 * fineM * 1000; // mm: the width the fine grid's blur gives a line of no width
+  const profile = new Float32Array(2 * half + 1), band = new Uint8Array(2 * half + 1);
+  const openings = []; // mm, one for each profile measured
+  const spans = []; // for the picture: [x0, y0, x1, y1, mm] in fine cells
+  let unmeasured = 0;
+  for (const cells of branches) {
+    if (line[cells[Math.floor(cells.length / 2)]] === 0) continue; // a pruned spur
+    for (let s = along; s < cells.length - along; s += stride) {
+      const before = cells[s - along], here = cells[s], after = cells[s + along];
+      let tx = (after % W) - (before % W), ty = Math.floor(after / W) - Math.floor(before / W);
+      const long = Math.hypot(tx, ty);
+      if (!long) continue;
+      tx /= long; ty /= long;
+      const px = ((here % W) + 0.5) * FINE, py = (Math.floor(here / W) + 0.5) * FINE; // the point, in fine cells
+      const side = [];
+      for (let t = -half; t <= half; t++) {
+        const x = px - ty * t * 0.5, y = py + tx * t * 0.5;
+        profile[t + half] = brightness(x, y);
+        const j = Math.floor(x / FINE), k = Math.floor(y / FINE);
+        band[t + half] = j >= 0 && k >= 0 && j < W && k < H ? mask[k * W + j] : 0;
+        if (!band[t + half] && !Number.isNaN(profile[t + half])) side.push(profile[t + half]);
+      }
+      if (side.length < 10) { unmeasured++; continue; } // no uncracked road beside the crack to compare with
+      side.sort((p, q) => p - q);
+      const background = side[side.length >> 1];
+      // the band's stretch round the centre line, and the darkest point in it
+      let first = half, last = half;
+      while (first > 0 && band[first - 1]) first--;
+      while (last < 2 * half && band[last + 1]) last++;
+      let floor = Infinity, at = -1;
+      for (let t = first; t <= last; t++) if (profile[t] < floor) { floor = profile[t]; at = t; }
+      if (at < 0) { unmeasured++; continue; }
+      if (background - floor < MIN_CONTRAST * background) { openings.push(0); continue; }
+      const level = (background + floor) / 2;
+      const edge = (step) => { // where the profile climbs back through the half level, in samples from `at`
+        let t = at;
+        while (t + step >= 0 && t + step <= 2 * half && profile[t + step] < level) t += step; // stops where the road is not drawn
+        const next = profile[t + step];
+        return Math.abs(t - at) + (next >= level ? (level - profile[t]) / (next - profile[t]) : 0);
+      };
+      const left = edge(-1), right = edge(1);
+      const raw = (left + right) * 0.5 * fineM * 1000;
+      const mm = Math.sqrt(Math.max(0, raw * raw - ownBlur * ownBlur));
+      openings.push(mm);
+      spans.push([px - ty * (at - half - left) * 0.5, py + tx * (at - half - left) * 0.5,
+                  px - ty * (at - half + right) * 0.5, py + tx * (at - half + right) * 0.5, mm]);
+    }
+  }
+  const sortedOpenings = openings.slice().sort((p, q) => p - q);
+  const quantile = (q) => sortedOpenings.length ? sortedOpenings[Math.min(sortedOpenings.length - 1, Math.floor(q * sortedOpenings.length))] : 0;
+  const share = (from, to) => openings.length ? openings.filter((mm) => mm > from && mm <= to).length / openings.length : 0;
+
   const area = cellM * cellM;
   const result = {
     surface_m2: +(surface * area).toFixed(2),
@@ -265,6 +373,12 @@ function measure(n) {
     crack_share: +(crackCells / surface).toFixed(4),
     length_m: +length.toFixed(1),
     width_mm: Math.round((crackCells * area) / length * 1000),
+    opening_mm: +quantile(0.5).toFixed(1),
+    levels: {
+      low: +share(-1, LEVEL_MM[0]).toFixed(3),
+      medium: +share(LEVEL_MM[0], LEVEL_MM[1]).toFixed(3),
+      high: +share(LEVEL_MM[1], Infinity).toFixed(3),
+    },
   };
   if (METRES_PER_UNIT[n]) result.metres_per_unit = metres;
 
@@ -287,15 +401,39 @@ function measure(n) {
       head.writeUInt32BE(data.length); tail.writeUInt32BE(zlib.crc32(body));
       return Buffer.concat([head, body, tail]);
     };
-    const ihdr = Buffer.alloc(13);
-    ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr.set([8, 2, 0, 0, 0], 8);
-    fs.mkdirSync(mapsDir, { recursive: true });
-    fs.writeFileSync(path.join(mapsDir, `hole_${n}_map.png`), Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(png)), chunk('IEND', Buffer.alloc(0))]));
+    const write = (name, width, height, pixels) => {
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr.set([8, 2, 0, 0, 0], 8);
+      fs.mkdirSync(mapsDir, { recursive: true });
+      fs.writeFileSync(path.join(mapsDir, name), Buffer.concat([
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))]));
+    };
+    write(`hole_${n}_map.png`, W, H, png);
+
+    // the fine grid in grey, each measured opening drawn across its crack: low green, medium orange, high red
+    const fineRow = 1 + WF * 3, picture = Buffer.alloc(HF * fineRow);
+    for (let k = 0; k < HF; k++) for (let j = 0; j < WF; j++) {
+      const at = k * WF + j, o = k * fineRow + 1 + j * 3;
+      picture[o] = picture[o + 1] = picture[o + 2] = totalF[at] < COVERED ? 24 : greyF[at] / totalF[at];
+    }
+    for (const [ax, ay, bx, by, mm] of spans) {
+      const tone = mm <= LEVEL_MM[0] ? [60, 220, 90] : mm <= LEVEL_MM[1] ? [255, 170, 0] : [255, 50, 40];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
+      for (let t = 0; t <= steps; t++) {
+        const j = Math.floor(ax + (bx - ax) * t / steps), k = Math.floor(ay + (by - ay) * t / steps);
+        if (j >= 0 && k >= 0 && j < WF && k < HF) picture.set(tone, k * fineRow + 1 + j * 3);
+      }
+    }
+    write(`hole_${n}_opening.png`, WF, HF, picture);
   }
   console.log(`section ${n}: ${count.toLocaleString('en-US')} Gaussians on ${W} x ${H} cells; surface ${result.surface_m2} m2, ` +
               `crack ${result.crack_m2} m2 (${(100 * result.crack_share).toFixed(1)}%), length ${result.length_m} m ` +
               `(${kept} branches, ${pruned} spurs pruned), mean width ${result.width_mm} mm`);
+  console.log(`           opening: ${openings.length} profiles (${unmeasured} with no road beside them), ` +
+              `${openings.filter((mm) => mm === 0).length} with no core; ` +
+              `quartiles ${quantile(0.25).toFixed(1)} / ${quantile(0.5).toFixed(1)} / ${quantile(0.75).toFixed(1)} mm, ` +
+              `90% under ${quantile(0.9).toFixed(1)} mm; low ${(100 * result.levels.low).toFixed(0)}%, ` +
+              `medium ${(100 * result.levels.medium).toFixed(0)}%, high ${(100 * result.levels.high).toFixed(0)}%`);
   return result;
 }
 

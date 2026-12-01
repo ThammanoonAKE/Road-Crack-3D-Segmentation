@@ -3,12 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Collapse, Expand, Mark, Reset, Rotate, Sliders } from "../Icons";
+import { ArrowLeft, Collapse, Expand, External, Mark, Reset, Rotate, Sliders } from "../Icons";
 import { LangSwitch } from "../LangSwitch";
 import { Segmented } from "../Segmented";
 import { useLang } from "../LangProvider";
-import { MAX_CRACK_SHARE, SECTIONS, getMetrics, getSection, megabytes, pad2, share } from "@/lib/sections";
+import {
+  MAX_CRACK_SHARE,
+  SECTIONS,
+  coordinates,
+  getMetrics,
+  getPlace,
+  getSection,
+  mapLink,
+  megabytes,
+  pad2,
+  share,
+} from "@/lib/sections";
 import { SplatController, hasWebGL2, type Stage } from "@/lib/splat-controller";
+import { surveyOf } from "@/lib/surveys";
 import ui from "../ui.module.css";
 import styles from "./ViewerApp.module.css";
 
@@ -20,6 +32,7 @@ let chosenSs: number | null = null;
 export function ViewerApp({ n }: { n: number }) {
   const section = getSection(n)!;
   const metrics = getMetrics(n);
+  const place = getPlace(n); // where the clip was filmed; the row opens a street map
   const { t } = useLang();
   const v = t.viewer;
   const router = useRouter();
@@ -141,6 +154,8 @@ export function ViewerApp({ n }: { n: number }) {
   }, [n, router, toggleFullscreen]);
 
   const mb = megabytes(section.bytes);
+  const survey = surveyOf(n);
+  const back = survey ? `/demo/${survey.id}#${n}` : "/demo"; // the survey's page, at this section
   const pct = share(section) * 100;
   const ready = status === "ready";
 
@@ -149,7 +164,7 @@ export function ViewerApp({ n }: { n: number }) {
       <div ref={stage} className={styles.stage} aria-label={v.stage(n)} role="img" />
 
       <header className={styles.top}>
-        <Link href="/" className={`${styles.back} lg-clear`} aria-label={v.back}>
+        <Link href={back} className={`${styles.back} lg-clear`} aria-label={v.back}>
           <ArrowLeft />
           <Mark className={styles.mark} />
         </Link>
@@ -191,6 +206,17 @@ export function ViewerApp({ n }: { n: number }) {
             <dt>{v.gaussians}</dt>
             <dd className="mono">{section.gaussians.toLocaleString("en-US")}</dd>
           </div>
+          {place && (
+            <div>
+              <dt>{v.position}</dt>
+              <dd className="mono">
+                <a href={mapLink(place)} className={styles.place} target="_blank" rel="noreferrer">
+                  {coordinates(place)}
+                  <External />
+                </a>
+              </dd>
+            </div>
+          )}
           <div className={styles.quality}>
             <dt>{v.render}</dt>
             <dd className="mono" title={info.gpu}>

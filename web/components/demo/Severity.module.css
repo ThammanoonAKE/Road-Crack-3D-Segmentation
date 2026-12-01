@@ -1,0 +1,54 @@
+/* a damage level: three bars, as many filled as the level is high, and its name */
+.mark {
+  --tone: var(--label-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--r-capsule);
+  background: var(--fill-2);
+  font-family: var(--font-sans);
+  font-size: var(--t-caption);
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+}
+
+/* low is grey, medium orange, high the cracks' red: high damage is the most cracking */
+.mark[data-level="medium"] {
+  --tone: #ff9f0a;
+}
+
+.mark[data-level="high"] {
+  --tone: var(--red);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.bars i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--fill);
+}
+
+.bars i:nth-child(1) {
+  height: 5px;
+}
+
+.bars i:nth-child(2) {
+  height: 8px;
+}
+
+.bars i:nth-child(3) {
+  height: 12px;
+}
+
+.bars i[data-on="true"] {
+  background: var(--tone);
+}

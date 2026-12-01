@@ -1,0 +1,9 @@
+{
+ "note": "Positions set by hand, where the phone's fix put a section in the wrong place. tools/hole_gps.py writes them into hole-gps.json in place of the clip's own position, which it keeps beside them as \"phone\".",
+ "sections": {
+  "3": {
+   "lat": 13.759192,
+   "lon": 100.569284
+  }
+ }
+}

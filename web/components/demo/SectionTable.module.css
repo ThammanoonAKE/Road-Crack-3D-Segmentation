@@ -1,0 +1,213 @@
+/* the table drops columns by its own width, not the screen's: it is a container */
+.scroll {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sub);
+}
+
+.table th,
+.table td {
+  padding: 0 var(--s-2);
+  white-space: nowrap;
+}
+
+/* ---------- headings: each a button that sorts by its column ---------- */
+
+.table thead th {
+  padding: 0;
+  border-bottom: 0.5px solid var(--separator-strong);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  font-size: var(--t-caption);
+  font-weight: 600;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+.table thead button:hover,
+.table thead th[aria-sort] button {
+  color: var(--label);
+}
+
+.table thead small {
+  font-weight: 400;
+}
+
+.table thead .number button {
+  flex-direction: row-reverse;
+}
+
+/* the column the table is sorted by: an arrow, up for smallest first */
+.arrow {
+  width: 9px;
+  font-size: 8px;
+}
+
+.arrow[data-down="true"] {
+  rotate: 180deg;
+}
+
+/* ---------- rows ---------- */
+
+.table tbody tr {
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.table tbody tr + tr {
+  border-top: 0.5px solid var(--separator);
+}
+
+.table tbody tr:hover,
+.table tbody tr[data-pointed="true"] {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.table tbody tr[data-chosen="true"] {
+  background: var(--fill-2);
+}
+
+.table tbody th {
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table tbody th button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 52px;
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--label);
+  cursor: pointer;
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 33px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0b0b0d;
+}
+
+.thumb img {
+  object-fit: cover;
+}
+
+/* the chosen row's picture is ringed, as its number is on the map */
+.table tbody tr[data-chosen="true"] .thumb {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the share of the surface is the figure the page leads with */
+.table td.share {
+  font-weight: 600;
+}
+
+.go {
+  width: 40px;
+  padding: 0 !important;
+}
+
+.go a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  color: var(--label-2);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.go a:hover {
+  background: var(--fill);
+  color: var(--label);
+}
+
+.go svg {
+  width: 16px;
+  height: 16px;
+}
+
+.table button:focus-visible,
+.go a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* less room: the surface goes, then the width, then the crack area, and a unit goes under its column's name */
+@container (max-width: 739px) {
+  .table .surface {
+    display: none;
+  }
+}
+
+@container (max-width: 659px) {
+  .table .width {
+    display: none;
+  }
+}
+
+@container (max-width: 470px) {
+  .table .area {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .table thead button > span:first-child {
+    display: grid;
+    justify-items: end;
+    line-height: 1.25;
+  }
+
+  .table th,
+  .table td,
+  .table thead button,
+  .table tbody th button {
+    padding: 0 6px;
+  }
+}
+
+@container (max-width: 400px) {
+  .thumb {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table tbody tr,
+  .go a {
+    transition: none;
+  }
+}

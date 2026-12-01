@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { Component, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { CanvasBoundary } from "./CanvasBoundary";
 import { CrackTrace } from "./CrackTrace";
 import { ArrowRight, Cube } from "./Icons";
 import { useLang } from "./LangProvider";
@@ -28,20 +29,6 @@ const heroKind = () =>
     ? "photo"
     : "cloud";
 
-/** Without WebGL the canvas throws: the hero then stays on its photograph. */
-class CloudBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 export function Hero() {
   const { t } = useLang();
   const [mode, setMode] = useState<Mode>("trace");
@@ -65,9 +52,9 @@ export function Hero() {
           <Image src="/media/sections/hole_2_on.webp" alt="" fill sizes="100vw" className={`${styles.img} ${styles.on}`} />
           {mode === "trace" && photo && <CrackTrace run={run} cover />}
           {live && (
-            <CloudBoundary onError={() => setFailed(true)}>
+            <CanvasBoundary onError={() => setFailed(true)}>
               <HeroCloud mode={mode} run={run} onError={() => setFailed(true)} />
-            </CloudBoundary>
+            </CanvasBoundary>
           )}
           <div className={styles.shade} aria-hidden />
         </div>
@@ -79,7 +66,7 @@ export function Hero() {
             </h1>
             <p className={styles.lead}>{t.hero.lead}</p>
             <div className={styles.actions}>
-              <Link href="/viewer/2" className={ui.primary}>
+              <Link href="/demo" className={ui.primary}>
                 <Cube />
                 {t.hero.primary}
               </Link>

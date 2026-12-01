@@ -1,0 +1,714 @@
+.page {
+  padding: var(--s-6) 0 var(--s-9);
+}
+
+/* the title on the left, the eight sections added up on the right: four tiles */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+  margin-bottom: var(--s-4);
+}
+
+.heading {
+  display: grid;
+  gap: var(--s-2);
+}
+
+/* over the title: the way back to the dashboard, and when the survey was and how many sections it has */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-3);
+  font-size: var(--t-footnote);
+  color: var(--label-2);
+}
+
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--label);
+  text-decoration: none;
+}
+
+/* the link's target is 44 px high, though its line is not */
+.back::after {
+  content: "";
+  position: absolute;
+  inset: -13px -8px;
+}
+
+.back svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur) var(--spring);
+}
+
+.back:hover svg {
+  transform: translateX(-3px);
+}
+
+.totals {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, auto);
+  gap: 8px;
+  margin: 0;
+}
+
+/* a tile: the figure under its label */
+.totals > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 132px;
+  min-height: 68px;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-md) !important;
+}
+
+.totals dt {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.totals dd {
+  margin: 0;
+  font-size: var(--t-title2);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* the share of the surface is the figure the page leads with, and it is a figure of cracks */
+.totals > div:first-child dd {
+  color: var(--red);
+}
+
+.totals small,
+.measures small {
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+/* One window: the map with the row of pictures under it, and the chosen section's record beside them. It is as
+   tall as the screen leaves room for, so the button that opens the viewer is in view without scrolling, and no
+   taller than leaves the panels under it showing on a tall screen. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "map detail"
+    "row detail";
+  gap: 8px;
+  height: clamp(440px, calc(100svh - 207px), 620px);
+  padding: 8px;
+  border-radius: var(--r-xl) !important;
+}
+
+.map {
+  grid-area: map;
+  min-height: 0;
+  border-radius: calc(var(--r-xl) - 8px);
+  corner-shape: squircle;
+}
+
+/* ---------- the chosen section ---------- */
+
+.detail {
+  grid-area: detail;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.media {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: calc(var(--r-xl) - 8px);
+  corner-shape: squircle;
+  background: #0b0b0d;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* every section's pictures lie here one over another, so changing section is a cross-fade with nothing to wait for */
+.pair {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.pair[data-shown="true"] {
+  opacity: 1;
+}
+
+.img {
+  object-fit: cover;
+}
+
+/* the picture with its cracks in red, over the plain one */
+.on {
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+[data-on="true"] .on {
+  opacity: 1;
+}
+
+.media .badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-capsule) !important;
+  font-size: var(--t-caption);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.media .toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding: 0 7px 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-capsule) !important;
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.body {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3) var(--s-2);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* the section's name, with its damage level beside it */
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.name {
+  font-size: var(--t-title2);
+}
+
+.arrows {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-2);
+  color: var(--label);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur) var(--spring);
+}
+
+.arrows button:hover {
+  background: var(--fill);
+}
+
+.arrows button:active {
+  transform: scale(0.92);
+}
+
+.arrows svg {
+  width: 18px;
+  height: 18px;
+}
+
+.share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-3);
+}
+
+.shareLabel {
+  font-size: var(--t-sub);
+  color: var(--label-2);
+}
+
+.pct {
+  font-size: var(--t-title2);
+  font-weight: 600;
+  color: var(--red);
+}
+
+/* how much of the cracks is of each width: a thin bar split in three, and under it each level's name, share
+   and range of widths */
+.levels {
+  display: grid;
+  gap: 6px;
+}
+
+.levelsLabel {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.split i {
+  min-width: 2px;
+  border-radius: var(--r-capsule);
+  background: var(--tone);
+  transition: flex-grow var(--dur-slow) var(--spring);
+}
+
+.split i,
+.legend li {
+  --tone: #8e8e93;
+}
+
+.split i[data-level="medium"],
+.legend li[data-level="medium"] {
+  --tone: #ff9f0a;
+}
+
+.split i[data-level="high"],
+.legend li[data-level="high"] {
+  --tone: var(--red);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: space-between;
+  gap: 2px var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.legend li {
+  display: grid;
+  gap: 1px;
+}
+
+.levelName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+/* a mark of the level's colour beside its name; the words themselves stay in the labels' colours */
+.levelName::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+/* the range of widths sits under the name, in line with it */
+.legend li > span:last-child {
+  padding-left: 13px;
+  white-space: nowrap;
+}
+
+/* where the section is */
+.record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  margin-top: calc(-1 * var(--s-2));
+  font-size: var(--t-footnote);
+  color: var(--label-2);
+}
+
+.record a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--label);
+  text-decoration: none;
+}
+
+/* the link's target is 44 px high, though its line is not */
+.record a::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
+.record a:hover .mono {
+  text-decoration: underline;
+}
+
+.record svg {
+  width: 14px;
+  height: 14px;
+  color: var(--label-2);
+}
+
+/* what was measured of the section's cracks: four figures in a row */
+.measures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: rgb(255 255 255 / 0.05);
+}
+
+.measures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.measures dt {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.measures dd {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.open {
+  width: 100%;
+  min-height: 52px;
+}
+
+.open svg:last-child {
+  transition: transform var(--dur) var(--spring);
+}
+
+.open:hover svg:last-child {
+  transform: translateX(3px);
+}
+
+.size {
+  margin-top: calc(-1 * var(--s-1));
+  text-align: center;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+/* ---------- the row of pictures: the plainest way to choose a section ---------- */
+
+.row {
+  grid-area: row;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: #0b0b0d;
+  color: var(--label);
+  cursor: pointer;
+  filter: brightness(0.72);
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur) var(--spring);
+}
+
+.thumb:hover,
+.thumb[data-pointed="true"] {
+  filter: brightness(0.92);
+}
+
+.thumb:active {
+  transform: scale(0.95);
+}
+
+/* the chosen one: at full strength, inside a white ring */
+.thumb[aria-pressed="true"] {
+  filter: none;
+}
+
+.thumb[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.thumb > span {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  font-size: var(--t-caption);
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- the panels under the window: the table, and the charts ---------- */
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-4) var(--s-4) var(--s-4);
+  border-radius: var(--r-xl) !important;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+}
+
+.panelTitle {
+  padding: 0 var(--s-2);
+  font-size: var(--t-title3);
+}
+
+.panelHead .panelTitle {
+  padding: 0;
+}
+
+/* what the red column is: a red mark beside the words */
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.key::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.arrows button:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.note + .note {
+  margin-top: var(--s-2);
+}
+
+.note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--label);
+}
+
+.note a svg {
+  width: 12px;
+  height: 12px;
+}
+
+.note {
+  margin-top: var(--s-4);
+  padding: 0 var(--s-3);
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+/* ---------- a wide but short screen: the record is packed closer, which leaves its picture more height ---------- */
+
+@media (min-width: 981px) and (max-height: 780px) {
+  .body {
+    gap: var(--s-2);
+    padding-top: var(--s-3);
+  }
+
+  .size {
+    display: none;
+  }
+}
+
+/* ---------- not wide enough for the title and the tiles side by side ---------- */
+
+@media (max-width: 1239px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .totals > div {
+    min-width: 0;
+  }
+
+  .stage {
+    height: clamp(440px, calc(100svh - 290px), 620px);
+  }
+}
+
+/* ---------- a narrow screen: the map, the chosen section under it, then the pictures ---------- */
+
+@media (max-width: 980px) {
+  .page {
+    padding-top: var(--s-5);
+  }
+
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .totals > div {
+    min-height: 60px;
+  }
+
+  .totals dd {
+    font-size: var(--t-title3);
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "map"
+      "detail"
+      "row";
+    height: auto;
+  }
+
+  .map {
+    aspect-ratio: 4 / 3;
+  }
+
+  .media {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+
+  .body {
+    padding-bottom: var(--s-3);
+  }
+
+  .row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    padding: var(--s-4) var(--s-2);
+  }
+
+  .panelHead,
+  .panel > :global(div):last-child {
+    padding: 0 var(--s-2);
+  }
+}
+
+@media (max-width: 560px) {
+  .map {
+    aspect-ratio: 1;
+  }
+
+  .measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pair,
+  .on,
+  .split i,
+  .thumb,
+  .arrows button {
+    transition: none;
+  }
+}

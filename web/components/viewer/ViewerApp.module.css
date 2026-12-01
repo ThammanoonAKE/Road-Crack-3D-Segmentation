@@ -172,6 +172,23 @@
   font-size: var(--t-sub);
 }
 
+/* the position row: the coordinates are a link to a street map */
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 28px;
+  text-decoration: underline;
+  text-decoration-color: var(--label-3);
+  text-underline-offset: 3px;
+}
+
+.place svg {
+  width: 14px;
+  height: 14px;
+  color: var(--label-2);
+}
+
 /* the supersampling row: a segmented control in the value's place, narrow enough to sit beside the label */
 .group > .quality {
   padding: 4px 8px 4px var(--s-4);

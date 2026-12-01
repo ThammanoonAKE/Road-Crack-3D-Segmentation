@@ -1,0 +1,61 @@
+{
+ "note": "Made by tools/hole_gps.py from each clip's MP4 location box: the phone's fix when recording started, one per clip. Not surveyed. decimals and precision_m describe those fixes; a section marked corrected has the position from hole-gps-corrections.json instead.",
+ "datum": "WGS84",
+ "decimals": 4,
+ "precision_m": 11.1,
+ "sections": {
+  "1": {
+   "clip": "VID_20261102_151605",
+   "lat": 13.7593,
+   "lon": 100.5686,
+   "recorded_at": "2026-11-02T15:16:05+07:00"
+  },
+  "2": {
+   "clip": "VID_20261102_151720",
+   "lat": 13.7592,
+   "lon": 100.5688,
+   "recorded_at": "2026-11-02T15:17:20+07:00"
+  },
+  "3": {
+   "clip": "VID_20261102_151928",
+   "lat": 13.759192,
+   "lon": 100.569284,
+   "recorded_at": "2026-11-02T15:19:28+07:00",
+   "corrected": true,
+   "phone": {
+    "lat": 13.7595,
+    "lon": 100.5683
+   }
+  },
+  "4": {
+   "clip": "VID_20261102_152216",
+   "lat": 13.7584,
+   "lon": 100.5693,
+   "recorded_at": "2026-11-02T15:22:16+07:00"
+  },
+  "5": {
+   "clip": "VID_20261102_152251",
+   "lat": 13.7584,
+   "lon": 100.5692,
+   "recorded_at": "2026-11-02T15:22:51+07:00"
+  },
+  "6": {
+   "clip": "VID_20261102_152326",
+   "lat": 13.7584,
+   "lon": 100.5692,
+   "recorded_at": "2026-11-02T15:23:26+07:00"
+  },
+  "7": {
+   "clip": "VID_20261102_152410",
+   "lat": 13.7591,
+   "lon": 100.5695,
+   "recorded_at": "2026-11-02T15:24:10+07:00"
+  },
+  "8": {
+   "clip": "VID_20261102_152618",
+   "lat": 13.7586,
+   "lon": 100.5685,
+   "recorded_at": "2026-11-02T15:26:18+07:00"
+  }
+ }
+}

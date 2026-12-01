@@ -1,0 +1,368 @@
+.page {
+  padding: var(--s-5) 0 var(--s-9);
+}
+
+.head {
+  display: grid;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+
+.lead {
+  font-size: var(--t-body);
+  color: var(--label-2);
+}
+
+/* ---------- the tiles: every survey added up ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+
+/* a tile: its label, a large figure, and a line that says what the figure is made of */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-lg) !important;
+}
+
+.tile dt {
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  color: var(--label-2);
+}
+
+.tile dd {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.figure {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.figure small {
+  font-size: 0.45em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--label-2);
+}
+
+/* the share of the surface that is crack is a figure of cracks: it is red, here and on the card */
+.cracked .figure,
+.cracked dd {
+  color: var(--red);
+}
+
+.under {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+/* ---------- the surveys ---------- */
+
+.listTitle {
+  margin: var(--s-5) 0 var(--s-3);
+  font-size: var(--t-title3);
+}
+
+.listTitle span {
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: var(--r-capsule);
+  background: var(--fill-2);
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  color: var(--label-2);
+  vertical-align: 2px;
+}
+
+.list {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A survey's card: its map on the left; on the right its name, its sections' pictures, its totals and the
+   button. The survey's name is a link that covers the whole card. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r-xl) !important;
+  transition: transform var(--dur) var(--spring);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--r-xl);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The map lies over the name's link but lets the pointer through to it, except on the map's own link. */
+.visual {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  min-width: 0;
+  min-height: 268px;
+  pointer-events: none;
+}
+
+.visual a {
+  pointer-events: auto;
+}
+
+/* the map fills the cell, whose height the other side of the card sets */
+.visual .map {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--r-xl) - 8px);
+  corner-shape: squircle;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-width: 0;
+  padding: var(--s-3) var(--s-3) var(--s-2) var(--s-4);
+}
+
+/* the survey's name and when it was, with how far it has got beside them */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.name {
+  font-size: var(--t-title1);
+  line-height: 1.15;
+}
+
+.meta {
+  margin-top: 4px;
+  font-size: var(--t-sub);
+  color: var(--label-2);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--r-capsule);
+  background: var(--fill-2);
+  font-size: var(--t-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the sections' pictures, with their cracks marked */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip li {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0b0b0d;
+}
+
+.strip img {
+  object-fit: cover;
+}
+
+.strip span {
+  position: absolute;
+  bottom: 4px;
+  left: 7px;
+  font-size: var(--t-caption);
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+/* the survey's totals, and the button */
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats dt {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--t-title3);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats small {
+  font-size: 0.65em;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+.open {
+  flex: none;
+  min-height: 52px;
+  padding: 0 var(--s-5);
+}
+
+.open svg {
+  transition: transform var(--dur) var(--spring);
+}
+
+.card:hover .open svg {
+  transform: translateX(4px);
+}
+
+/* ---------- the page arrives: the tiles rise one after another, then the cards ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    animation: rise 600ms var(--spring) calc(var(--i) * 70ms) both;
+  }
+
+  .list > li {
+    animation: rise 700ms var(--spring) 280ms both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ---------- narrower screens ---------- */
+
+@media (max-width: 1100px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .visual {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .info {
+    padding: var(--s-3);
+  }
+
+  .open {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .tiles {
+    gap: var(--s-2);
+  }
+
+  .tile {
+    padding: var(--s-3) var(--s-4);
+  }
+
+  .visual {
+    aspect-ratio: 1;
+  }
+
+  .strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .open svg {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}

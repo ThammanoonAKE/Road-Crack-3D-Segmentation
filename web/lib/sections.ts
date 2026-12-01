@@ -2,6 +2,7 @@
 // gaussians = the .json "gaussians" field, crack = the number of indices in the .cracks.bin, bytes = the .ksplat size.
 
 import measured from "./crack-metrics.json";
+import gps from "./hole-gps.json";
 
 export type Refinement = "top" | "tiles4k";
 
@@ -14,6 +15,11 @@ export interface CrackMetrics {
   length_m: number;
   /** Mean width of the labelled band (crack area / crack length), wider than the crack's opening. */
   width_mm: number;
+  /** The median width of the cracks' dark core, measured every centimetre along them: their opening as the
+   *  reconstruction shows it. */
+  opening_mm: number;
+  /** The share of the crack length at each of the Department of Highways' damage levels (lib/severity.ts). */
+  levels: { low: number; medium: number; high: number };
 }
 
 export function getMetrics(n: number): CrackMetrics | undefined {
@@ -54,6 +60,34 @@ export function splatUrl(n: number, ext: "ksplat" | "json" | "cracks.bin"): stri
   return `${SPLAT_BASE}/hole_${n}.${ext}`;
 }
 
+/** Where a section's clip was filmed: the phone's own fix when recording started (tools/hole_gps.py). */
+export interface Place {
+  lat: number;
+  lon: number;
+  /** The phone's fix was wrong, and this position was set by hand (lib/hole-gps-corrections.json). */
+  corrected?: boolean;
+}
+
+/** How fine those positions are: the phone keeps four decimals of a degree, about 11 m. */
+export const PLACE_PRECISION_M = gps.precision_m;
+
+export function getPlace(n: number): Place | undefined {
+  return (gps.sections as Record<string, Place>)[String(n)];
+}
+
+/** Latitude and longitude as the phone wrote them, e.g. "13.7593, 100.5686". */
+export const coordinates = (p: Place) => `${p.lat.toFixed(gps.decimals)}, ${p.lon.toFixed(gps.decimals)}`;
+
+/** A link that shows the position on a street map, with every decimal it has (six is about 0.1 m). */
+export const mapLink = (p: Place) =>
+  `https://www.google.com/maps/search/?api=1&query=${Number(p.lat.toFixed(6))},${Number(p.lon.toFixed(6))}`;
+
 export const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** When a section was filmed: the phone names a clip by its local date and time (VID_20261102_151605). */
+export function filmedAt(s: Section) {
+  const [, y, mo, d, h, mi] = /^VID_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/.exec(s.clip) ?? [];
+  return y ? { year: +y, month: +mo, day: +d, time: `${h}:${mi}` } : undefined;
+}
 export const megabytes = (bytes: number) => Math.round(bytes / 1e6);
 export const share = (s: Section) => s.crack / s.gaussians;

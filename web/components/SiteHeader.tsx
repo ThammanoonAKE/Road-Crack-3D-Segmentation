@@ -27,8 +27,7 @@ export function SiteHeader() {
           <span className={styles.name}>Road Crack 3D</span>
         </Link>
         <nav className={styles.nav} aria-label={t.nav.primary}>
-          {/* from the home page these only scroll; from /detect they go back to it */}
-          <Link href="/#sections">{t.nav.sections}</Link>
+          {/* from the home page these only scroll; from the other pages they go back to it */}
           <Link href="/#method">{t.nav.method}</Link>
           <Link href="/#edge">{t.nav.edge}</Link>
           <Link href="/#model">{t.nav.model}</Link>
@@ -36,9 +35,10 @@ export function SiteHeader() {
           <a href="/detect">{t.nav.detect}</a>
         </nav>
         <LangSwitch className={styles.lang} />
-        <Link href="/viewer/2" className={styles.cta}>
+        {/* the eight sections, and from there the 3D viewer */}
+        <Link href="/demo" className={styles.cta}>
           <Cube />
-          <span>{t.nav.viewer}</span>
+          <span>{t.nav.demo}</span>
         </Link>
       </div>
     </header>

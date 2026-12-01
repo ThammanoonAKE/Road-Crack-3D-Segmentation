@@ -102,7 +102,7 @@ More material is in [`samples/`](samples):
 
 | Path | Content |
 |---|---|
-| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots); the `/detect` page runs the crack detector in the visitor's browser |
+| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' positions `hole_gps.py` and the street map under them `section_basemap.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots); the `/detect` page runs the crack detector in the visitor's browser |
 | `gaussian_splatting/` | Clip-to-reconstruction driver (`clips_to_splats.ps1`), gsplat set-up and training, floater removal, web export, orbit rendering |
 | `export/colmap_pipeline/` | Frame extraction (sharpest frame per interval) and COLMAP Structure-from-Motion for video |
 | `depth/` | Depth Anything 3 inference and alignment of the depth maps to the sparse SfM points |
@@ -198,8 +198,44 @@ therefore approximate:
 - Supersampling is chosen from the GPU and the screen size, and can be changed in the data panel (1× to 4×).
 - The data panel shows the section's crack measurements.
 - The viewer opens with the camera gliding down to its opening pose.
+- The `/demo` page is a dashboard of the surveys. A survey is one outing: the sections filmed on the same
+  day (`web/lib/surveys.ts` groups them by the clips' names, so the eight sections are one survey).
+  - Four tiles add every survey up: surveys, sections, crack length, and the share of the surveyed surface
+    that is crack.
+  - Each survey is one card: a map of its sections, its name and when it was, the sections' pictures, its
+    totals, and the button that opens it. The whole dashboard fits one laptop screen.
+- A survey's page (`/demo/2026-11-02`) is where its sections are looked at one by one:
+  - a map shows where they are, to scale, with a row of the sections' pictures under it, and beside them
+    is the chosen section's record: its coordinates, the share of its surface that is crack, the cracks' length, area
+    and mean width, and the button that opens it in the viewer;
+  - a table lists every section's figures and sorts by any column, and four small charts compare the sections,
+    one measure each;
+  - each section has a damage level (low, medium, high), by the crack-width criteria for concrete pavement in
+    the Department of Highways' manual *คู่มือตรวจสอบและประเมินสภาพความเสียหายของผิวทาง* (sections 8.1 to 8.3:
+    up to 3 mm, 3 to 6 mm, over 6 mm; `web/lib/severity.ts`). The width is the cracks' opening as the
+    reconstruction shows it: `web/tools/crack_metrics.mjs` takes a profile across every crack each centimetre of
+    its length and measures the dark core at half its depth. The page shows the share of the crack length at
+    each level, the median opening, and the level that holds the most length. The dark core takes in shade and
+    broken edges, so it can be wider than the opening an inspector would measure, and the manual's rule for
+    faulting is not applied. The eight sections' median openings are 6.3 to 13.2 mm, and all eight come out
+    high, with 54% to 81% of their crack length at that level. The page says how the level is worked out.
+
+  The figures are those of `web/lib/crack-metrics.json`, which the viewer's data panel shows too. A section is
+  chosen on the map, from the row of pictures, in the table or in a chart. The home page's and the navigation bar's demo buttons lead
+  to the dashboard, and the viewer's back link returns to the survey's page at the same section
+  (`/demo/2026-11-02#3`).
+- The viewer's data panel shows the open section's coordinates too. `web/tools/hole_gps.py` reads the
+  coordinates from the clips: each is the phone's GPS fix
+  when recording started, kept to four decimals (about 11 m), not a surveyed position. Where a fix was wrong, the
+  position in `web/lib/hole-gps-corrections.json` is used instead (section 3).
+  The street map under the plot is one picture, `web/public/media/sections/basemap.webp`, that
+  `web/tools/section_basemap.py` makes from OpenStreetMap tiles; the site itself asks no map service for anything.
 - The home page draws section 2 as a live point cloud of about 180,000 points, with react-three-fiber.
   `web/tools/hero_points.mjs` reduces the section's Gaussians to those points.
+- The home page's Method section animates the six stages on those same points. One window is held in view while
+  the page scrolls: a three.js scene, and beside it the text of the stage being shown. The scene follows the
+  stage: the phone's walk, the cameras, the model forming, the unseen views, the cracks turning red, and the
+  viewer page.
 
 ### 7. Edge inference
 
@@ -365,7 +401,7 @@ are Git LFS files.
 cd web
 npm ci
 npm run build
-npm start                    # http://localhost:3000 ; viewer at /viewer/1 … /viewer/8
+npm start                    # http://localhost:3000 ; dashboard at /demo, viewer at /viewer/1 … /viewer/8
 ```
 
 Use `npm run dev` for development.
@@ -540,6 +576,7 @@ were trained on public crack datasets. Check those terms before any commercial u
 | Component | Licence | Notes |
 |---|---|---|
 | [Next.js](https://nextjs.org), [React](https://react.dev), [GaussianSplats3D](https://github.com/mkkellogg/GaussianSplats3D), [three.js](https://threejs.org), [react-three-fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei) | MIT | Installed with `npm ci`; not redistributed |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/) | `web/public/media/sections/basemap.webp`, the street map under the `/demo` page's plot of the sections, is redrawn from OpenStreetMap tiles by `web/tools/section_basemap.py`. The site shows the credit on the plot |
 | [gsplat](https://github.com/nerfstudio-project/gsplat) [[3]](#ref-3) | Apache-2.0 | Cloned by `setup_gsplat.ps1`. `patch_gsplat_depth_prior.py` modifies its example trainer |
 | [COLMAP](https://github.com/colmap/colmap) [[4]](#ref-4) | BSD | Not redistributed |
 | [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) [[6]](#ref-6) | See the [model card](https://huggingface.co/depth-anything/DA3-GIANT-1.1) | Weights are downloaded at run time. Check the terms of the GIANT model before commercial use |

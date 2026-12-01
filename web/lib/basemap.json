@@ -1,0 +1,14 @@
+{
+ "note": "Made by tools/section_basemap.py: the ground that public/media/sections/basemap.webp covers.",
+ "image": "/media/sections/basemap.webp",
+ "pixels": 1586,
+ "zoom": 19,
+ "west": 100.5667743,
+ "east": 100.5710283,
+ "south": 13.7568853,
+ "north": 13.7610172,
+ "credit": {
+  "text": "© OpenStreetMap contributors",
+  "href": "https://www.openstreetmap.org/copyright"
+ }
+}
