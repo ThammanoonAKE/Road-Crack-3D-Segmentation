@@ -8,7 +8,7 @@
 | ไฟล์ | คืออะไร |
 |---|---|
 | `crack_detector.py` | โค้ดทั้งหมดอยู่ในไฟล์เดียว: โมเดล, ตัวช่วยใช้งาน (`CrackDetector`) และ command line |
-| `deepcrack_convnext_small_aug.pt` | weight ของโมเดล (208 MB) ต้องอยู่โฟลเดอร์เดียวกับ `crack_detector.py` หรือระบุ path เอง |
+| `deepcrack_convnext_small_aug.pt` | weight ของโมเดล (208 MB) **ไม่ได้อยู่ใน repository นี้ ต้องนำไฟล์มาวางเอง** ต้องอยู่โฟลเดอร์เดียวกับ `crack_detector.py` หรือระบุ path เอง |
 | `requirements.txt` | library ที่ต้องใช้ ได้แก่ torch, torchvision, opencv-python และ numpy |
 
 คัดลอกทั้งโฟลเดอร์ไปไว้ในโปรเจ็คอื่นได้เลย ไม่ต้องใช้โค้ดเทรน (ซึ่งไม่ได้รวมอยู่ใน repository นี้)

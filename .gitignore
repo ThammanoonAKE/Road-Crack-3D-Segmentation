@@ -11,6 +11,9 @@ export/colmap_pipeline/vocab/
 runs/
 data/
 
+# The trained weights are not distributed with the repository; each sits beside its crack_detector.py
+models/**/*.pt
+
 # TensorRT artefacts are tied to one GPU and TensorRT version; rebuild them with edge_ai/trt_crack.py
 *.onnx
 *.engine

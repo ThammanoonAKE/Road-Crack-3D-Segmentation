@@ -109,12 +109,12 @@ More material is in [`samples/`](samples):
 | `asset_pipeline/` | COLMAP binary model reader used by `depth/` |
 | `difix/` | Difix3D+ refinement: novel-view rendering, repair and fine-tuning |
 | `edge_ai/` | Video inference with temporal stabilisation, streaming simulation, TensorRT BF16/NVFP4 export and benchmarks, and the ONNX export for the website's `/detect` page |
-| `models/deepcrack/` | The two crack-detector packages (inference code, weights, documentation in Thai) |
+| `models/deepcrack/` | The two crack-detector packages (inference code and documentation in Thai; the weights are not in the repository) |
 | `tools/` | `blur_vehicles.py`, used to anonymise the sample videos |
 | `samples/` | Preview sheets and result videos |
 | `docs/media/` | Images and animations used in this document |
 
-Large binary files (`*.ksplat`, `*.pt`, `*.mp4`) are stored with Git LFS. Run `git lfs install` before cloning.
+Large binary files (`*.ksplat`, `*.mp4`) are stored with Git LFS. Run `git lfs install` before cloning.
 
 File names and script parameters call the road sections `hole_1` to `hole_8` (`-Hole <n>`): `hole_<n>` is
 section *n* of this document and of the viewer.
@@ -269,8 +269,9 @@ optimisation profiles: portrait 544×960 and landscape 960×544.
 
 ## Crack segmentation model
 
-The crack detectors were trained in-house. Two packages are included; each holds the inference code, the
-weights and documentation:
+The crack detectors were trained in-house. Two packages are included; each holds the inference code and
+documentation. The trained weights are not distributed with the repository: to run a package, put its weight
+file beside its `crack_detector.py` under the name in the table, or pass the file's path.
 
 | Package | Weights | Used for | Training configuration |
 |---|---|---|---|
@@ -570,8 +571,9 @@ Vehicles in the sample videos are blurred with `tools/blur_vehicles.py`, so that
 The original content of this repository is released under the [MIT License](LICENSE).
 
 The third-party components below keep their own terms. They also bear on two kinds of files in this
-repository: the reconstructions in `web/public/splats/` were refined with Difix3D+, and the model weights
-were trained on public crack datasets. Check those terms before any commercial use of these files.
+work: the reconstructions in `web/public/splats/` were refined with Difix3D+, and the model weights (which
+are not in the repository) were trained on public crack datasets. Check those terms before any commercial use
+of these files.
 
 | Component | Licence | Notes |
 |---|---|---|
