@@ -1,4 +1,4 @@
-// Reduce a road section to the point cloud the home page animates (components/HeroCloud.tsx).
+// Reduce a road section to the point cloud the home page animates (components/HeroCloud.tsx, MethodStage.tsx).
 //
 //   node --max-old-space-size=8000 tools/hero_points.mjs [--section 2] [--cell 0.007] [--fine 0.0035] [--out FILE]
 //

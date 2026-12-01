@@ -4,6 +4,7 @@ import { PerformanceMonitor, Sparkles } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { roadPoints, type RoadPoints } from "@/lib/roadPoints";
 import styles from "./HeroCloud.module.css";
 
 export type CloudMode = "model" | "trace" | "highlight";
@@ -83,26 +84,11 @@ void main() {
 }
 `;
 
-async function loadCloud(signal: AbortSignal): Promise<Cloud> {
-  const response = await fetch("/media/hero_points.bin", { signal });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  const data = await response.arrayBuffer();
-  const view = new DataView(data);
-  if (view.getUint32(0, true) !== 0x31504352) throw new Error("hero_points.bin: not an RCP1 file"); // "RCP1"
-  const count = view.getUint32(4, true);
-  const min = [0, 1, 2].map((a) => view.getFloat32(8 + a * 4, true));
-  const size = [0, 1, 2].map((a) => view.getFloat32(20 + a * 4, true));
-  const packed = new Uint16Array(data, 32, count * 3);
-  const positions = new Float32Array(count * 3);
-  let reach = 0;
-  for (let i = 0; i < count; i++) {
-    for (let a = 0; a < 3; a++) positions[i * 3 + a] = min[a] + (packed[i * 3 + a] / 65535) * size[a];
-    reach = Math.max(reach, Math.hypot(positions[i * 3], positions[i * 3 + 2]));
-  }
+function cloudOf(road: RoadPoints): Cloud {
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("aColour", new THREE.BufferAttribute(new Uint8Array(data, 32 + count * 6, count * 4), 4, true));
-  return { geometry, reach };
+  geometry.setAttribute("position", new THREE.BufferAttribute(road.positions, 3));
+  geometry.setAttribute("aColour", new THREE.BufferAttribute(road.colours, 4, true));
+  return { geometry, reach: road.reach };
 }
 
 // Where the camera looks from: a slow orbit round a point on the road, leaning towards the pointer.
@@ -216,15 +202,17 @@ export default function HeroCloud({
   }, [onError]);
 
   useEffect(() => {
-    const abort = new AbortController();
+    let gone = false;
     let loaded: Cloud | null = null;
-    loadCloud(abort.signal)
-      .then((c) => setCloud((loaded = c)))
+    roadPoints()
+      .then((road) => {
+        if (!gone) setCloud((loaded = cloudOf(road)));
+      })
       .catch(() => {
-        if (!abort.signal.aborted) fail.current(); // without the points, Hero shows its photograph
+        if (!gone) fail.current(); // without the points, Hero shows its photograph
       });
     return () => {
-      abort.abort();
+      gone = true;
       loaded?.geometry.dispose();
     };
   }, []);
