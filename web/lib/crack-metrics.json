@@ -8,11 +8,12 @@
    "crack_share": 0.1148,
    "length_m": 39.9,
    "width_mm": 28,
-   "opening_mm": 13.2,
+   "opening_mm": 14.1,
+   "depth_mm": 7.5,
    "levels": {
-    "low": 0.071,
-    "medium": 0.119,
-    "high": 0.81
+    "low": 0.094,
+    "medium": 0.136,
+    "high": 0.77
    }
   },
   "2": {
@@ -21,11 +22,12 @@
    "crack_share": 0.0573,
    "length_m": 25.9,
    "width_mm": 16,
-   "opening_mm": 6.3,
+   "opening_mm": 5.5,
+   "depth_mm": 5.8,
    "levels": {
-    "low": 0.191,
-    "medium": 0.274,
-    "high": 0.536
+    "low": 0.253,
+    "medium": 0.297,
+    "high": 0.451
    }
   },
   "3": {
@@ -34,11 +36,12 @@
    "crack_share": 0.089,
    "length_m": 35.2,
    "width_mm": 16,
-   "opening_mm": 8.3,
+   "opening_mm": 6.9,
+   "depth_mm": 7,
    "levels": {
-    "low": 0.099,
-    "medium": 0.219,
-    "high": 0.682
+    "low": 0.148,
+    "medium": 0.28,
+    "high": 0.572
    }
   },
   "4": {
@@ -47,11 +50,12 @@
    "crack_share": 0.0968,
    "length_m": 30.7,
    "width_mm": 24,
-   "opening_mm": 7.3,
+   "opening_mm": 7.5,
+   "depth_mm": 5.9,
    "levels": {
-    "low": 0.152,
-    "medium": 0.248,
-    "high": 0.601
+    "low": 0.174,
+    "medium": 0.239,
+    "high": 0.587
    }
   },
   "5": {
@@ -60,11 +64,12 @@
    "crack_share": 0.0381,
    "length_m": 7.3,
    "width_mm": 20,
-   "opening_mm": 10.5,
+   "opening_mm": 9.3,
+   "depth_mm": 7.2,
    "levels": {
-    "low": 0.078,
-    "medium": 0.156,
-    "high": 0.766
+    "low": 0.127,
+    "medium": 0.175,
+    "high": 0.698
    }
   },
   "6": {
@@ -73,11 +78,12 @@
    "crack_share": 0.0644,
    "length_m": 20.2,
    "width_mm": 28,
-   "opening_mm": 12.1,
+   "opening_mm": 11.6,
+   "depth_mm": 6.3,
    "levels": {
-    "low": 0.067,
-    "medium": 0.131,
-    "high": 0.803
+    "low": 0.098,
+    "medium": 0.142,
+    "high": 0.76
    }
   },
   "7": {
@@ -86,11 +92,12 @@
    "crack_share": 0.0924,
    "length_m": 137.7,
    "width_mm": 33,
-   "opening_mm": 12.1,
+   "opening_mm": 18,
+   "depth_mm": 6.7,
    "levels": {
-    "low": 0.071,
-    "medium": 0.122,
-    "high": 0.807
+    "low": 0.083,
+    "medium": 0.106,
+    "high": 0.811
    }
   },
   "8": {
@@ -99,11 +106,12 @@
    "crack_share": 0.0541,
    "length_m": 9.9,
    "width_mm": 25,
-   "opening_mm": 10.8,
+   "opening_mm": 10.4,
+   "depth_mm": 5.8,
    "levels": {
-    "low": 0.114,
-    "medium": 0.163,
-    "high": 0.723
+    "low": 0.137,
+    "medium": 0.173,
+    "high": 0.69
    }
   }
  }

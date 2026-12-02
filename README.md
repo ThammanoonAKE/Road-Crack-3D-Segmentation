@@ -102,7 +102,7 @@ More material is in [`samples/`](samples):
 
 | Path | Content |
 |---|---|
-| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' positions `hole_gps.py` and the street map under them `section_basemap.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots); the `/detect` page runs the crack detector in the visitor's browser |
+| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' GPS fixes `hole_gps.py`, the road map's top view `road_top.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots); the `/detect` page runs the crack detector in the visitor's browser |
 | `gaussian_splatting/` | Clip-to-reconstruction driver (`clips_to_splats.ps1`), gsplat set-up and training, floater removal, web export, orbit rendering |
 | `export/colmap_pipeline/` | Frame extraction (sharpest frame per interval) and COLMAP Structure-from-Motion for video |
 | `depth/` | Depth Anything 3 inference and alignment of the depth maps to the sparse SfM points |
@@ -195,8 +195,13 @@ therefore approximate:
   GaussianSplats3D.
 - The highlight is drawn by tinting the viewer's colour texture of the labelled Gaussians.
   A switch dims every other Gaussian so that the cracks stand out.
+- Colouring each crack line by its own damage level, with a click on a line telling its width and depth, is
+  built but switched off: at 3 and 6 mm the reconstruction does not resolve one line's opening surely enough, and
+  lines came out coloured against what the eye sees. `NEXT_PUBLIC_CRACK_LINES=1` switches it on, and
+  `web/tools/crack_metrics.mjs --lines` writes the lines to `web/public/cracks/`. The sections' own figures,
+  medians and shares over thousands of profiles, are shown as before.
 - Supersampling is chosen from the GPU and the screen size, and can be changed in the data panel (1× to 4×).
-- The data panel shows the section's crack measurements.
+- The data panel shows the section's crack measurements, with the median opening width and visible depth.
 - The viewer opens with the camera gliding down to its opening pose.
 - The `/demo` page is a dashboard of the surveys. A survey is one outing: the sections filmed on the same
   day (`web/lib/surveys.ts` groups them by the clips' names, so the eight sections are one survey).
@@ -215,21 +220,31 @@ therefore approximate:
     up to 3 mm, 3 to 6 mm, over 6 mm; `web/lib/severity.ts`). The width is the cracks' opening as the
     reconstruction shows it: `web/tools/crack_metrics.mjs` takes a profile across every crack each centimetre of
     its length and measures the dark core at half its depth. The page shows the share of the crack length at
-    each level, the median opening, and the level that holds the most length. The dark core takes in shade and
+    each level, the median opening, and the level that holds the most length. Where the labelled band is over
+    50 mm wide it is a broken patch and counts as high, by the manual's rule for spalling over 50 mm wide. The dark core takes in shade and
     broken edges, so it can be wider than the opening an inspector would measure, and the manual's rule for
-    faulting is not applied. The eight sections' median openings are 6.3 to 13.2 mm, and all eight come out
-    high, with 54% to 81% of their crack length at that level. The page says how the level is worked out.
+    faulting is not applied. The eight sections' median openings are 5.5 to 18.0 mm, and all eight come out
+    high, with 45% to 81% of their crack length at that level. The page says how the level is worked out.
 
   The figures are those of `web/lib/crack-metrics.json`, which the viewer's data panel shows too. A section is
   chosen on the map, from the row of pictures, in the table or in a chart. The home page's and the navigation bar's demo buttons lead
   to the dashboard, and the viewer's back link returns to the survey's page at the same section
   (`/demo/2026-11-02#3`).
-- The viewer's data panel shows the open section's coordinates too. `web/tools/hole_gps.py` reads the
-  coordinates from the clips: each is the phone's GPS fix
-  when recording started, kept to four decimals (about 11 m), not a surveyed position. Where a fix was wrong, the
-  position in `web/lib/hole-gps-corrections.json` is used instead (section 3).
-  The street map under the plot is one picture, `web/public/media/sections/basemap.webp`, that
-  `web/tools/section_basemap.py` makes from OpenStreetMap tiles; the site itself asks no map service for anything.
+- Where the sections are comes from a model of the road, not from GPS. The road was reconstructed from five
+  walk clips, and each section was placed in it by registering frames of its own clip, so the sections are good to
+  centimetres relative to one another (`web/lib/road-map.json`; the phone's own fixes missed by 4 to 96 m). Only
+  the model's bearing and its position on the Earth were fitted to the clips' GPS fixes
+  (`web/lib/hole-gps.json`, read by `web/tools/hole_gps.py`), so the latitude and longitude shown can be several
+  metres off as a whole.
+- A survey's map is the road's surface as a point cloud in 3D that can be turned and zoomed, with each section's
+  number at its place. `surface_10cm.bin` (3.1 MB) is drawn first, so the map is there at once; the cloud the
+  map is meant to show replaces it when it has arrived: `surface_2cm.bin` on a computer (6.5 million points,
+  65 MB) and `surface_3cm.bin` on a touch screen (3.2 million, 32 MB). The deployed site reads
+  them from the bucket (`NEXT_PUBLIC_ROAD_BASE_URL` in `web/.env.production`); without that variable they are
+  read from `web/public/media/road/`, where only the 10 cm file is committed, and the map stays at 10 cm. Until the first points
+  arrive, and where WebGL or the data saver rules the 3D map out, a flat map stands there: the same cloud from straight above
+  (`web/public/media/road/top.webp`, drawn by `web/tools/road_top.py`), which is also the map on the dashboard's
+  card. The road model, the registration and the point files are made outside this repository.
 - The home page draws section 2 as a live point cloud of about 180,000 points, with react-three-fiber.
   `web/tools/hero_points.mjs` reduces the section's Gaussians to those points.
 - The home page's Method section animates the six stages on those same points. One window is held in view while
@@ -578,7 +593,6 @@ of these files.
 | Component | Licence | Notes |
 |---|---|---|
 | [Next.js](https://nextjs.org), [React](https://react.dev), [GaussianSplats3D](https://github.com/mkkellogg/GaussianSplats3D), [three.js](https://threejs.org), [react-three-fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei) | MIT | Installed with `npm ci`; not redistributed |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/) | `web/public/media/sections/basemap.webp`, the street map under the `/demo` page's plot of the sections, is redrawn from OpenStreetMap tiles by `web/tools/section_basemap.py`. The site shows the credit on the plot |
 | [gsplat](https://github.com/nerfstudio-project/gsplat) [[3]](#ref-3) | Apache-2.0 | Cloned by `setup_gsplat.ps1`. `patch_gsplat_depth_prior.py` modifies its example trainer |
 | [COLMAP](https://github.com/colmap/colmap) [[4]](#ref-4) | BSD | Not redistributed |
 | [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) [[6]](#ref-6) | See the [model card](https://huggingface.co/depth-anything/DA3-GIANT-1.1) | Weights are downloaded at run time. Check the terms of the GIANT model before commercial use |

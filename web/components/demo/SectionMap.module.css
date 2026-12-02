@@ -14,7 +14,7 @@
   inset: 0;
 }
 
-/* the street map, placed by the ground it covers: --gx, --gy are its west and north edges, --gw, --gh its size */
+/* the road from above, placed by the ground it covers: --gx, --gy are its west and north edges, --gw, --gh its size */
 .ground {
   position: absolute;
   top: calc(50% - var(--gy) * var(--m));
@@ -77,23 +77,6 @@
   border-bottom: 2px solid var(--label);
   text-align: center;
   white-space: nowrap;
-}
-
-/* the map's credit, which its licence asks to be shown with it */
-.credit {
-  position: absolute;
-  bottom: 8px;
-  left: 10px;
-  padding: 3px 8px;
-  border-radius: var(--r-capsule);
-  background: rgb(0 0 0 / 0.55);
-  font-size: 11px;
-  color: var(--label-2);
-  text-decoration: none;
-}
-
-.credit:hover {
-  color: var(--label);
 }
 
 .pins {

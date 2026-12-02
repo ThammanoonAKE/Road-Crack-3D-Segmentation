@@ -1,9 +1,10 @@
 // Measure each road section's cracks on the road plane: surveyed area, crack area, crack length, mean width.
 //
-//   node --max-old-space-size=8000 tools/crack_metrics.mjs [--cell 0.002] [--maps DIR] [--no-write] [SECTION ...]
+//   node --max-old-space-size=8000 tools/crack_metrics.mjs [--cell 0.002] [--maps DIR] [--lines] [--no-write] [SECTION ...]
 //
 // Run it from web/. It reads public/splats/hole_<n>.ksplat and hole_<n>.cracks.bin (every section by default) and
-// writes lib/crack-metrics.json, which the site shows. With all eight sections it replaces the file; with fewer it
+// writes lib/crack-metrics.json, which the site shows. With --lines it also writes each section's crack lines
+// in public/cracks/, for the viewer's per-line colours (switched off in the viewer for now: see step 8). With all eight sections it replaces the file; with fewer it
 // updates those entries. --maps writes a picture of each section seen from straight above, with the cracks and
 // their centre lines drawn in; --no-write leaves the JSON alone (for trying another --cell).
 //
@@ -23,12 +24,31 @@
 //      The road's brightness is drawn again on a grid FINE times finer. Every STEP along a centre line, a
 //      profile PROFILE long each way is taken across it. The uncracked road beside the band gives the profile's
 //      background level, the darkest point inside the band its floor, and the opening is the width of the dip
-//      at half its depth, less the blur the grid itself adds. Where the floor is less than MIN_CONTRAST darker
+//      at half its depth, less the blur the grid itself adds, and no wider than the band is there. The road
+//      the core is compared with is the road within FLANK of the band, since a crack often runs in a strip of
+//      darker, stained concrete. Where the floor is less than MIN_CONTRAST darker
 //      than the background there is no core to measure: the crack is finer than the reconstruction shows, and
-//      counts as 0. opening_mm is the median over all profiles, and `levels` the share of them (so, of the
+//      counts as 0. Where the band is wider than SPALL_MM it is a patch broken up, not one crack with a core:
+//      the width is the band's, and such a patch is of the high level, as the Department's manual has spalling
+//      over 50 mm wide.
+//      opening_mm is the median over all profiles, and `levels` the share of them (so, of the
 //      crack length) in each of the Department of Highways' levels for cracks in concrete pavement: up to 3 mm
 //      low, 3 to 6 mm medium, over 6 mm high (lib/severity.ts). --maps also writes hole_<n>_opening.png: the
 //      fine grid in grey, with each measured opening drawn across its crack in that level's colour.
+//   7. Depth. The same profile is read on the road's height (the Gaussians' heights over the road plane, each
+//      weighing as it does in the picture): the depth is how far the lowest point inside the opening lies under
+//      the road beside the crack. It is the depth the reconstruction shows, which is what the phone could see
+//      down the crack: a floor of dirt, or the dark where its view ended, not the crack's full depth.
+//   8. Lines. A centre-line branch (from one meeting of cracks to the next) is one line. Each line gets the
+//      median opening and depth of its own profiles, its length and its level. A line with fewer than
+//      OWN_PROFILES of them is too short to be judged alone (one profile would decide it), and so is one whose
+//      profiles found no core: it is judged with the lines it joins whose band is about as wide as its own, as
+//      far as it takes to gather enough. Then and every crack Gaussian is given to the line nearest to it along the
+//      labelled band. public/cracks/hole_<n>.json lists the lines, with their path on the road plane, and
+//      hole_<n>.bin holds, for each index in hole_<n>.cracks.bin, the line it belongs to (uint16; 65535 for
+//      none). The viewer can colour the cracks by level from these, and tell a line's figures when it is
+//      chosen. That is switched off (lib/splat-controller.ts): one line's opening is not resolved surely enough
+//      at 3 and 6 mm, so the files are written only with --lines.
 //
 // Units: export_web_splat.py scales each section so that the phone was 1.5 units above the road, so a unit is a
 // metre only as far as the phone was really held 1.5 m high. Lengths and widths scale with that height, areas with
@@ -53,6 +73,13 @@ const PROFILE = 0.04; // m: how far each way a profile across a crack reaches
 const TANGENT = 0.008; // m: a crack's direction at a point is taken over this far each way along its centre line
 const MIN_CONTRAST = 0.15; // a core less than this much darker than the road beside it is not measured
 const LEVEL_MM = [3, 6]; // Department of Highways: up to 3 mm is low, up to 6 mm medium, over that high
+// A line with fewer profiles than this (a stretch under about 12 cm) is judged together with the lines it joins:
+// the Department's levels are for a crack, not for a few centimetres of one, and profiles taken where cracks
+// meet are the least sure. It is judged only with lines whose labelled band is about as wide as its own (within
+// a factor of two).
+const OWN_PROFILES = 10;
+const FLANK = 0.01; // m: the road a crack's core is compared with is the road this near to its labelled band
+const SPALL_MM = 50; // Department of Highways: spalling wider than this along a crack makes it high
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -66,6 +93,7 @@ const flag = (name) => {
 const cellM = Number(option('--cell', '0.002'));
 const mapsDir = option('--maps', '');
 const noWrite = flag('--no-write');
+const writeLines = flag('--lines');
 const sections = args.length ? args.map(Number) : [1, 2, 3, 4, 5, 6, 7, 8];
 const out = path.join('lib', 'crack-metrics.json');
 
@@ -87,6 +115,7 @@ function measure(n) {
   const rx = new Float32Array(count), rz = new Float32Array(count); // 3-sigma reach along x and z
   const sxx = new Float32Array(count), szz = new Float32Array(count), sxz = new Float32Array(count); // before the blur
   const grey = new Float32Array(count); // brightness, 0 to 255
+  const cy = new Float32Array(count); // height over the road plane
   const rgb = mapsDir ? new Uint8Array(count * 3) : null;
   const centre = new THREE.Vector3(), scale = new THREE.Vector3(), quat = new THREE.Quaternion();
   const colour = new THREE.Vector4(), m = new THREE.Matrix4();
@@ -107,6 +136,7 @@ function measure(n) {
     cx[i] = centre.x; cz[i] = centre.z; alpha[i] = colour.w / 255;
     sxx[i] = xx - blur; szz[i] = zz - blur; sxz[i] = xz;
     grey[i] = 0.299 * colour.x + 0.587 * colour.y + 0.114 * colour.z;
+    cy[i] = centre.y;
     ia[i] = zz / det; ib[i] = -xz / det; ic[i] = xx / det;
     rx[i] = Math.min(3 * Math.sqrt(xx), reach); rz[i] = Math.min(3 * Math.sqrt(zz), reach);
     if (rgb) rgb.set([colour.x, colour.y, colour.z], i * 3);
@@ -259,6 +289,7 @@ function measure(n) {
   }
   const stride = Math.max(1, Math.round(STEP / cellM));
   let length = 0, kept = 0, pruned = 0;
+  const longOf = new Map(); // a kept branch's length, in metres
   for (const cells of branches) {
     let metresLong = 0;
     for (let s = 0; s < cells.length - 1; s += stride) {
@@ -274,12 +305,13 @@ function measure(n) {
     } else {
       kept++;
       length += metresLong;
+      longOf.set(cells, metresLong);
     }
   }
 
   // Opening width. The road's brightness on the fine grid: fine cell (j, k) has its middle at (j + 0.5, k + 0.5).
   const fine = cell / FINE, fineM = cellM / FINE, WF = W * FINE, HF = H * FINE;
-  const totalF = new Float32Array(WF * HF), greyF = new Float32Array(WF * HF);
+  const totalF = new Float32Array(WF * HF), greyF = new Float32Array(WF * HF), highF = new Float32Array(WF * HF);
   const blurF = (0.5 * fine) ** 2;
   for (let i = 0; i < count; i++) {
     const xx = sxx[i] + blurF, zz = szz[i] + blurF, xz = sxz[i], det = xx * zz - xz * xz;
@@ -297,71 +329,211 @@ function measure(n) {
         const w = alpha[i] * Math.exp(-0.5 * q), at = k * WF + j;
         totalF[at] += w;
         greyF[at] += w * grey[i];
+        highF[at] += w * cy[i];
       }
     }
   }
-  // brightness at a point of the fine grid, between the four cells round it; NaN where the road is not drawn
-  const brightness = (x, y) => {
+  // a grid's value at a point of the fine grid, between the four cells round it; NaN where the road is not drawn
+  const reader = (sums) => (x, y) => {
     const j = Math.floor(x - 0.5), k = Math.floor(y - 0.5), fx = x - 0.5 - j, fy = y - 0.5 - k;
     if (j < 0 || k < 0 || j + 1 >= WF || k + 1 >= HF) return NaN;
     let sum = 0;
     for (const [dj, dk, weight] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
       const at = (k + dk) * WF + j + dj;
       if (totalF[at] < COVERED) return NaN;
-      sum += weight * greyF[at] / totalF[at];
+      sum += weight * sums[at] / totalF[at];
     }
     return sum;
   };
+  const brightness = reader(greyF), height = reader(highF);
   const half = Math.round(PROFILE / fineM) * 2; // a profile's samples each way, half a fine cell apart
   const along = Math.max(2, Math.round(TANGENT / cellM));
   const ownBlur = 2.355 * 0.5 * fineM * 1000; // mm: the width the fine grid's blur gives a line of no width
-  const profile = new Float32Array(2 * half + 1), band = new Uint8Array(2 * half + 1);
+  const profile = new Float32Array(2 * half + 1), heights = new Float32Array(2 * half + 1), band = new Uint8Array(2 * half + 1);
+  // One profile across a branch at its cell `s`, the crack's direction taken `far` cells each way. Returns the
+  // opening and the depth in millimetres (and the opening's ends, for the picture). Where there is no uncracked
+  // road beside the crack to compare with, the band is a wide patch: its width stands for the opening, and no
+  // depth can be read (NaN).
+  const across = (cells, s, far) => {
+    const before = cells[s - far], here = cells[s], after = cells[s + far];
+    let tx = (after % W) - (before % W), ty = Math.floor(after / W) - Math.floor(before / W);
+    const long = Math.hypot(tx, ty);
+    if (!long) return undefined;
+    tx /= long; ty /= long;
+    const px = ((here % W) + 0.5) * FINE, py = (Math.floor(here / W) + 0.5) * FINE; // the point, in fine cells
+    const side = [], sideHeights = [];
+    for (let t = -half; t <= half; t++) {
+      const x = px - ty * t * 0.5, y = py + tx * t * 0.5;
+      profile[t + half] = brightness(x, y);
+      heights[t + half] = height(x, y);
+      const j = Math.floor(x / FINE), k = Math.floor(y / FINE);
+      band[t + half] = j >= 0 && k >= 0 && j < W && k < H ? mask[k * W + j] : 0;
+      if (!band[t + half] && !Number.isNaN(profile[t + half])) { side.push(profile[t + half]); sideHeights.push(heights[t + half]); }
+    }
+    // the band's stretch round the centre line
+    let first = half, last = half;
+    while (first > 0 && band[first - 1]) first--;
+    while (last < 2 * half && band[last + 1]) last++;
+    const bandMm = (last - first) * 0.5 * fineM * 1000; // how wide the labelled band is here
+    // A band broken up over more than SPALL_MM is a patch, not one crack: its width stands for the opening.
+    if (bandMm > SPALL_MM) return { mm: bandMm, band: bandMm, depth: NaN, patch: true };
+    // The road to compare the core with is the road right beside the band (FLANK each side): a crack often runs
+    // in a darker strip of stained concrete, and against road farther off the whole strip would read as its core.
+    const flank = Math.round(FLANK / fineM) * 2, near = [], nearHeights = [];
+    for (let t = first - flank; t <= last + flank; t++) {
+      if (t >= first && t <= last) { t = last; continue; }
+      if (t < 0 || t > 2 * half || band[t] || Number.isNaN(profile[t])) continue;
+      near.push(profile[t]); nearHeights.push(heights[t]);
+    }
+    const beside = near.length >= 6 ? near : side, besideHeights = near.length >= 6 ? nearHeights : sideHeights;
+    if (beside.length < 6) return undefined; // other cracks' bands on both sides, and no road to compare with
+    beside.sort((p, q) => p - q);
+    besideHeights.sort((p, q) => p - q);
+    const background = beside[beside.length >> 1], road = besideHeights[besideHeights.length >> 1];
+    // the darkest point in that stretch
+    let floor = Infinity, at = -1;
+    for (let t = first; t <= last; t++) if (profile[t] < floor) { floor = profile[t]; at = t; }
+    if (at < 0) return undefined;
+    // the lowest point from `from` to `to`, as millimetres under the road beside the crack
+    const under = (from, to) => {
+      let lowest = Infinity;
+      for (let t = Math.max(0, from); t <= Math.min(2 * half, to); t++) if (heights[t] < lowest) lowest = heights[t];
+      return Number.isFinite(lowest) ? Math.max(0, (road - lowest) * metres * 1000) : 0;
+    };
+    if (background - floor < MIN_CONTRAST * background) return { mm: 0, band: bandMm, depth: under(at - 1, at + 1) };
+    const level = (background + floor) / 2;
+    const edge = (step) => { // where the profile climbs back through the half level, in samples from `at`
+      let t = at;
+      while (t + step >= 0 && t + step <= 2 * half && profile[t + step] < level) t += step; // stops where the road is not drawn
+      const next = profile[t + step];
+      return Math.abs(t - at) + (next >= level ? (level - profile[t]) / (next - profile[t]) : 0);
+    };
+    const left = edge(-1), right = edge(1);
+    const raw = (left + right) * 0.5 * fineM * 1000;
+    // the opening lies inside its labelled band, so it cannot be wider than the band is here
+    const mm = Math.min(bandMm, Math.sqrt(Math.max(0, raw * raw - ownBlur * ownBlur)));
+    return { mm, band: bandMm, depth: under(at - Math.ceil(left), at + Math.ceil(right)),
+             span: [px - ty * (at - half - left) * 0.5, py + tx * (at - half - left) * 0.5,
+                    px - ty * (at - half + right) * 0.5, py + tx * (at - half + right) * 0.5, mm] };
+  };
+  const middle = (list) => { const sorted = list.slice().sort((p, q) => p - q); return sorted[sorted.length >> 1]; };
   const openings = []; // mm, one for each profile measured
+  const depths = []; // mm, for the profiles whose depth could be read
   const spans = []; // for the picture: [x0, y0, x1, y1, mm] in fine cells
-  let unmeasured = 0;
+  const measured = []; // every kept branch, with its own profiles' openings and depths
+  let patches = 0;
   for (const cells of branches) {
     if (line[cells[Math.floor(cells.length / 2)]] === 0) continue; // a pruned spur
-    for (let s = along; s < cells.length - along; s += stride) {
-      const before = cells[s - along], here = cells[s], after = cells[s + along];
-      let tx = (after % W) - (before % W), ty = Math.floor(after / W) - Math.floor(before / W);
-      const long = Math.hypot(tx, ty);
-      if (!long) continue;
-      tx /= long; ty /= long;
-      const px = ((here % W) + 0.5) * FINE, py = (Math.floor(here / W) + 0.5) * FINE; // the point, in fine cells
-      const side = [];
-      for (let t = -half; t <= half; t++) {
-        const x = px - ty * t * 0.5, y = py + tx * t * 0.5;
-        profile[t + half] = brightness(x, y);
-        const j = Math.floor(x / FINE), k = Math.floor(y / FINE);
-        band[t + half] = j >= 0 && k >= 0 && j < W && k < H ? mask[k * W + j] : 0;
-        if (!band[t + half] && !Number.isNaN(profile[t + half])) side.push(profile[t + half]);
+    const own = [], deep = [], bands = [];
+    const take = (found, counted) => {
+      if (!found) return;
+      own.push(found.mm);
+      bands.push(found.band);
+      if (!Number.isNaN(found.depth)) deep.push(found.depth);
+      if (!counted) return; // the profile of a line too short for the usual one is not in the section's figures
+      openings.push(found.mm);
+      if (!Number.isNaN(found.depth)) depths.push(found.depth);
+      if (found.patch) patches++;
+      if (found.span) spans.push(found.span);
+    };
+    for (let s = along; s < cells.length - along; s += stride) take(across(cells, s, along), true);
+    if (!own.length) { // too short for the usual profile: one across its middle, its direction taken end to end
+      const far = Math.floor((cells.length - 1) / 2);
+      if (far >= 2) take(across(cells, far, far), false);
+    }
+    measured.push({ cells, own, deep, bands, metres: longOf.get(cells) ?? 0 });
+  }
+  // A line with few profiles of its own is judged with the lines it joins: those that share an end with it, then
+  // those that share an end with them, until there are OWN_PROFILES to go by (three steps at most).
+  const meeting = new Map(); // an end cell -> the branches that end there
+  measured.forEach((entry, id) => {
+    for (const end of new Set([entry.cells[0], entry.cells[entry.cells.length - 1]])) {
+      if (!meeting.has(end)) meeting.set(end, []);
+      meeting.get(end).push(id);
+    }
+  });
+  const lines = []; // the lines that have figures
+  measured.forEach((entry, id) => {
+    const wide = entry.own.slice(), deep = entry.deep.slice();
+    const seen = new Set([id]);
+    const mine = entry.bands.length ? middle(entry.bands) : NaN; // how wide its own labelled band is
+    let rim = [id];
+    // a line whose own profiles found no core is as doubtful as one with few: among cracks with cores it is far
+    // more likely a core that was missed than a hairline, so it too is judged with the lines it joins
+    const alone = () => wide.length >= OWN_PROFILES && middle(entry.own) > 0;
+    for (let step = 0; step < 3 && !alone() && wide.length < 2 * OWN_PROFILES && rim.length; step++) {
+      const next = [];
+      for (const from of rim) {
+        const ends = [measured[from].cells[0], measured[from].cells[measured[from].cells.length - 1]];
+        for (const end of ends) for (const other of meeting.get(end) ?? []) {
+          if (seen.has(other)) continue;
+          seen.add(other);
+          // only lines of its own kind: a thin crack that branches off a wide one is not judged by the wide one
+          const theirs = measured[other].bands.length ? middle(measured[other].bands) : NaN;
+          if (!Number.isNaN(mine) && !Number.isNaN(theirs) && (theirs > 2 * mine || mine > 2 * theirs)) continue;
+          next.push(other);
+          wide.push(...measured[other].own);
+          deep.push(...measured[other].deep);
+        }
       }
-      if (side.length < 10) { unmeasured++; continue; } // no uncracked road beside the crack to compare with
-      side.sort((p, q) => p - q);
-      const background = side[side.length >> 1];
-      // the band's stretch round the centre line, and the darkest point in it
-      let first = half, last = half;
-      while (first > 0 && band[first - 1]) first--;
-      while (last < 2 * half && band[last + 1]) last++;
-      let floor = Infinity, at = -1;
-      for (let t = first; t <= last; t++) if (profile[t] < floor) { floor = profile[t]; at = t; }
-      if (at < 0) { unmeasured++; continue; }
-      if (background - floor < MIN_CONTRAST * background) { openings.push(0); continue; }
-      const level = (background + floor) / 2;
-      const edge = (step) => { // where the profile climbs back through the half level, in samples from `at`
-        let t = at;
-        while (t + step >= 0 && t + step <= 2 * half && profile[t + step] < level) t += step; // stops where the road is not drawn
-        const next = profile[t + step];
-        return Math.abs(t - at) + (next >= level ? (level - profile[t]) / (next - profile[t]) : 0);
-      };
-      const left = edge(-1), right = edge(1);
-      const raw = (left + right) * 0.5 * fineM * 1000;
-      const mm = Math.sqrt(Math.max(0, raw * raw - ownBlur * ownBlur));
-      openings.push(mm);
-      spans.push([px - ty * (at - half - left) * 0.5, py + tx * (at - half - left) * 0.5,
-                  px - ty * (at - half + right) * 0.5, py + tx * (at - half + right) * 0.5, mm]);
+      rim = next;
+    }
+    if (wide.length) lines.push({ cells: entry.cells, mm: middle(wide), depth: deep.length ? middle(deep) : 0, metres: entry.metres });
+  });
+
+  // Every cell of the labelled band belongs to the line nearest to it along the band, and so does every crack
+  // Gaussian whose centre is in the cell.
+  const owner = new Int32Array(N).fill(-1), queue = new Int32Array(N);
+  let head = 0, tail = 0;
+  lines.forEach((entry, id) => { for (const at of entry.cells) if (owner[at] < 0) { owner[at] = id; queue[tail++] = at; } });
+  while (head < tail) {
+    const at = queue[head++];
+    for (const offset of offsets) {
+      const next = at + offset;
+      if (next < 0 || next >= N || owner[next] >= 0 || !mask[next]) continue;
+      owner[next] = owner[at];
+      queue[tail++] = next;
     }
   }
+  const lineOf = new Uint16Array(indices.length).fill(65535);
+  let placed = 0;
+  for (let k = 0; k < indices.length; k++) {
+    const i = indices[k], j = Math.floor((cx[i] - x0) / cell), row = Math.floor((cz[i] - z0) / cell);
+    let found = -1;
+    for (let ring = 0; ring <= 2 && found < 0; ring++) { // its own cell, then the cells round it
+      for (let dk = -ring; dk <= ring && found < 0; dk++) for (let dj = -ring; dj <= ring && found < 0; dj++) {
+        const jj = j + dj, kk = row + dk;
+        if (jj >= 0 && kk >= 0 && jj < W && kk < H && owner[kk * W + jj] >= 0) found = owner[kk * W + jj];
+      }
+    }
+    if (found >= 0) { lineOf[k] = found; placed++; }
+  }
+  const levelName = (mm) => (mm <= LEVEL_MM[0] ? 'low' : mm <= LEVEL_MM[1] ? 'medium' : 'high');
+  if (writeLines && !noWrite) {
+    if (lines.length >= 65535) throw new Error(`section ${n} has ${lines.length} lines, too many for a uint16`);
+    const every = Math.max(1, Math.round(STEP / cellM)); // a line's path keeps a point every STEP, and its last
+    fs.mkdirSync(path.join('public', 'cracks'), { recursive: true });
+    fs.writeFileSync(path.join('public', 'cracks', `hole_${n}.json`), JSON.stringify({
+      note: 'Made by tools/crack_metrics.mjs: the crack lines of this section. points are x, z pairs on the road plane, ' +
+            'in the units of the .ksplat; hole_' + n + '.bin gives the line of each index in hole_' + n + '.cracks.bin.',
+      lines: lines.map((entry) => {
+        const points = [];
+        for (let s = 0; s < entry.cells.length; s += every) points.push(entry.cells[s]);
+        if ((entry.cells.length - 1) % every) points.push(entry.cells[entry.cells.length - 1]);
+        return {
+          level: levelName(entry.mm),
+          opening_mm: +entry.mm.toFixed(1),
+          depth_mm: +entry.depth.toFixed(1),
+          length_m: +entry.metres.toFixed(3),
+          points: points.flatMap((at) => [+(x0 + ((at % W) + 0.5) * cell).toFixed(4), +(z0 + (Math.floor(at / W) + 0.5) * cell).toFixed(4)]),
+        };
+      }),
+    }) + '\n');
+    fs.writeFileSync(path.join('public', 'cracks', `hole_${n}.bin`), Buffer.from(lineOf.buffer));
+  }
+  const sortedDepths = depths.slice().sort((p, q) => p - q);
+  const depthAt = (q) => sortedDepths.length ? sortedDepths[Math.min(sortedDepths.length - 1, Math.floor(q * sortedDepths.length))] : 0;
+
   const sortedOpenings = openings.slice().sort((p, q) => p - q);
   const quantile = (q) => sortedOpenings.length ? sortedOpenings[Math.min(sortedOpenings.length - 1, Math.floor(q * sortedOpenings.length))] : 0;
   const share = (from, to) => openings.length ? openings.filter((mm) => mm > from && mm <= to).length / openings.length : 0;
@@ -374,6 +546,7 @@ function measure(n) {
     length_m: +length.toFixed(1),
     width_mm: Math.round((crackCells * area) / length * 1000),
     opening_mm: +quantile(0.5).toFixed(1),
+    depth_mm: +depthAt(0.5).toFixed(1),
     levels: {
       low: +share(-1, LEVEL_MM[0]).toFixed(3),
       medium: +share(LEVEL_MM[0], LEVEL_MM[1]).toFixed(3),
@@ -429,11 +602,15 @@ function measure(n) {
   console.log(`section ${n}: ${count.toLocaleString('en-US')} Gaussians on ${W} x ${H} cells; surface ${result.surface_m2} m2, ` +
               `crack ${result.crack_m2} m2 (${(100 * result.crack_share).toFixed(1)}%), length ${result.length_m} m ` +
               `(${kept} branches, ${pruned} spurs pruned), mean width ${result.width_mm} mm`);
-  console.log(`           opening: ${openings.length} profiles (${unmeasured} with no road beside them), ` +
+  console.log(`           opening: ${openings.length} profiles (${patches} across a patch too wide for one), ` +
               `${openings.filter((mm) => mm === 0).length} with no core; ` +
               `quartiles ${quantile(0.25).toFixed(1)} / ${quantile(0.5).toFixed(1)} / ${quantile(0.75).toFixed(1)} mm, ` +
               `90% under ${quantile(0.9).toFixed(1)} mm; low ${(100 * result.levels.low).toFixed(0)}%, ` +
               `medium ${(100 * result.levels.medium).toFixed(0)}%, high ${(100 * result.levels.high).toFixed(0)}%`);
+  console.log(`           depth: quartiles ${depthAt(0.25).toFixed(1)} / ${depthAt(0.5).toFixed(1)} / ${depthAt(0.75).toFixed(1)} mm, ` +
+              `90% under ${depthAt(0.9).toFixed(1)} mm; ${lines.length} lines ` +
+              `(${['low', 'medium', 'high'].map((name) => `${name} ${lines.filter((entry) => levelName(entry.mm) === name).length}`).join(', ')}), ` +
+              `${placed} of ${indices.length} crack Gaussians on a line`);
   return result;
 }
 

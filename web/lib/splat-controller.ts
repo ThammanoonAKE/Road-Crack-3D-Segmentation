@@ -1,8 +1,10 @@
 // Browser-only wrapper round the GaussianSplats3D viewer: loading with progress, supersampling, the crack
-// highlight, auto-rotate and an animated reset. Ported from the original static viewer (index.html).
+// highlight, auto-rotate and an animated reset; and, switched off for now (CRACK_LINES), the highlight coloured
+// by each line's damage level with a line that can be chosen. Ported from the original static viewer (index.html).
 
 import type { Viewer } from "@mkkellogg/gaussian-splats-3d";
 import { splatUrl } from "./sections";
+import type { Level } from "./severity";
 
 export type Stage = "download" | "prepare" | "ready";
 
@@ -15,6 +17,28 @@ interface CameraFile {
 }
 
 const CRACK_RGB = [255, 40, 40];
+// A crack line's colour is its damage level's: blue, orange, red. As in components/demo/Severity.module.css.
+const LEVEL_RGB: Record<Level, number[]> = { low: [10, 132, 255], medium: [255, 159, 10], high: CRACK_RGB };
+const CHOSEN_RGB = [255, 255, 255]; // the line the visitor chose
+const NO_LINE = 65535;
+// Colouring each crack line by its own level, and telling a chosen line's width and depth, is switched off: at the
+// thresholds of 3 and 6 mm the reconstruction does not resolve a single line's opening surely enough, and lines
+// came out coloured against what the eye sees. A section's figures, which are medians and shares over thousands
+// of profiles, stay. NEXT_PUBLIC_CRACK_LINES=1 switches the lines on again (tools/crack_metrics.mjs --lines
+// writes their files).
+const CRACK_LINES = process.env.NEXT_PUBLIC_CRACK_LINES === "1";
+
+/** One crack line of a section (public/cracks/hole_<n>.json, from tools/crack_metrics.mjs). */
+export interface CrackLine {
+  level: Level;
+  /** The median width of its dark core; 0 where no core could be found, which the viewer shows as under 1 mm. */
+  opening_mm: number;
+  /** How far the reconstruction shows its floor under the road beside it. */
+  depth_mm: number;
+  length_m: number;
+  /** Its path on the road plane: x, z pairs. */
+  points: number[];
+}
 const DIMMED = 0.45; // brightness left to the rest of the road when it is dimmed, as in the home page's highlight
 const DOWNLOADING = 0; // LoaderStatus.Downloading in GaussianSplats3D 0.4.7 (not exported)
 
@@ -60,6 +84,11 @@ export class SplatController {
   private indices: Uint32Array | null = null;
   private base: Uint8Array | null = null; // every Gaussian's colour as loaded, rgba
   private isCrack: Uint8Array | null = null;
+  private lines: CrackLine[] | null = null;
+  private lineOf: Uint16Array | null = null; // for each of `indices`, the line it belongs to, or NO_LINE
+  private chosen = -1;
+  private strength = 0;
+  private dim = false;
   private dimmed = false;
   private home: CameraFile | null = null;
   private resetFrame = 0;
@@ -126,6 +155,7 @@ export class SplatController {
     this.viewer.start();
     this.info.count = this.viewer.splatMesh.getSplatCount();
     await this.loadCracks(n);
+    await this.loadLines(n);
     if (this.disposed) return;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) this.flyIn();
     onStage("ready", 100);
@@ -149,14 +179,43 @@ export class SplatController {
     this.info.labelled = indices.length;
   }
 
+  /** The crack lines and each crack Gaussian's line. They are served with the site, not with the reconstruction,
+   *  and are left out (the highlight is then plain red) if they do not fit the labels that were loaded. */
+  private async loadLines(n: number) {
+    if (!CRACK_LINES || !this.indices) return;
+    try {
+      const [list, owners] = await Promise.all([fetch(`/cracks/hole_${n}.json`), fetch(`/cracks/hole_${n}.bin`)]);
+      if (!list.ok || !owners.ok) return;
+      const lines: CrackLine[] = (await list.json()).lines;
+      const lineOf = new Uint16Array(await owners.arrayBuffer());
+      if (lineOf.length !== this.indices.length || lineOf.some((id) => id !== NO_LINE && id >= lines.length)) {
+        console.warn(`cracks/hole_${n} does not fit hole_${n}.cracks.bin`);
+        return;
+      }
+      this.lines = lines;
+      this.lineOf = lineOf;
+    } catch {
+      // the highlight stays plain
+    }
+  }
+
   get canHighlight() {
     return !!this.indices;
   }
 
-  /** Tint the crack Gaussians towards red by `strength` (0 = off) in the viewer's own colour data, and with `dim`
-   *  darken every other Gaussian so that the cracks stand out. */
+  /** Whether the cracks are coloured by level and a line can be chosen. */
+  get hasLines() {
+    return !!this.lines;
+  }
+
+  /** Tint the crack Gaussians by `strength` (0 = off) in the viewer's own colour data: towards their line's level
+   *  colour (white for the chosen line), or towards red where the lines are not known. With `dim`, darken every
+   *  other Gaussian so that the cracks stand out. */
   setHighlight(strength: number, dim = false) {
     if (!this.viewer || !this.indices || !this.base || !this.isCrack) return;
+    this.strength = strength;
+    this.dim = dim;
+    const { lines, lineOf, chosen } = this;
     const textures = this.viewer.splatMesh.getSplatDataTextures();
     const colors = textures.baseData.colors;
     const packed = textures.centerColors.data;
@@ -165,7 +224,10 @@ export class SplatController {
     const pack = (o: number) => colors[o] | (colors[o + 1] << 8) | (colors[o + 2] << 16) | (colors[o + 3] << 24);
     for (let k = 0; k < indices.length; k++) {
       const o = indices[k] * 4;
-      for (let c = 0; c < 3; c++) colors[o + c] = Math.round(base[o + c] * (1 - strength) + CRACK_RGB[c] * strength);
+      const line = lines && lineOf ? lineOf[k] : -1;
+      // a crack Gaussian on no line (a speck the measurement dropped) keeps its own colour
+      const tint = line < 0 ? CRACK_RGB : line === NO_LINE ? null : line === chosen ? CHOSEN_RGB : LEVEL_RGB[lines![line].level];
+      for (let c = 0; c < 3; c++) colors[o + c] = tint ? Math.round(base[o + c] * (1 - strength) + tint[c] * strength) : base[o + c];
       packed[o] = pack(o);
     }
     // The rest of the road is millions of Gaussians: it is rewritten only when the dimming is switched.
@@ -180,6 +242,48 @@ export class SplatController {
       }
     }
     textures.centerColors.texture.needsUpdate = true;
+  }
+
+  /** The crack line under a point of the window, if one is within a few pixels of it: where the ray through the
+   *  point meets the road plane (y = 0 in every reconstruction here), the nearest line's path is looked for. */
+  pick(clientX: number, clientY: number): { id: number; line: CrackLine } | null {
+    const v = this.viewer;
+    if (!v || !this.lines) return null;
+    const box = v.renderer.domElement.getBoundingClientRect();
+    const camera = v.camera;
+    camera.updateMatrixWorld();
+    // a point on the ray, half way into the view volume, then on along the ray to the road plane
+    const ahead = camera.position.clone().set(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2, 0.5);
+    ahead.unproject(camera);
+    const from = camera.position;
+    const dy = ahead.y - from.y;
+    if (Math.abs(dy) < 1e-9) return null;
+    const along = -from.y / dy;
+    if (along <= 0) return null; // the road is behind the camera
+    const x = from.x + (ahead.x - from.x) * along, z = from.z + (ahead.z - from.z) * along;
+    // 14 pixels on screen at that distance, but no less than 12 mm and no more than 8 cm on the road
+    const away = Math.hypot(x - from.x, from.y, z - from.z);
+    const pixel = (2 * away * Math.tan(camera.fov * (Math.PI / 360))) / box.height;
+    const reach = Math.min(0.08, Math.max(0.012, 14 * pixel));
+    let best = -1, nearest = reach * reach;
+    this.lines.forEach((line, id) => {
+      const p = line.points;
+      for (let i = 0; i + 3 < p.length || (p.length === 2 && i === 0); i += 2) {
+        const ax = p[i], az = p[i + 1], bx = p[i + 2] ?? ax, bz = p[i + 3] ?? az;
+        const ux = bx - ax, uz = bz - az, span = ux * ux + uz * uz;
+        const t = span ? Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / span)) : 0;
+        const d = (x - ax - ux * t) ** 2 + (z - az - uz * t) ** 2;
+        if (d < nearest) { nearest = d; best = id; }
+      }
+    });
+    return best < 0 ? null : { id: best, line: this.lines[best] };
+  }
+
+  /** Mark a line as the chosen one (-1 for none): it is drawn white while the highlight is on. */
+  choose(id: number) {
+    if (id === this.chosen) return;
+    this.chosen = id;
+    this.setHighlight(this.strength, this.dim);
   }
 
   /** Change the supersampling of the running viewer. The library read the pixel ratio once, in its constructor,

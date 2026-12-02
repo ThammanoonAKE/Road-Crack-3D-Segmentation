@@ -265,6 +265,150 @@
   background: var(--red);
 }
 
+/* when the cracks are coloured by level, the highlight's swatch shows the three colours */
+.swatch[data-levels="true"],
+.toolSwatch[data-levels="true"] {
+  border: 0;
+  background: linear-gradient(90deg, #0a84ff 0 33%, #ff9f0a 33% 67%, var(--red) 67%);
+}
+
+/* what the three colours mean: each level's name and its range of widths */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  list-style: none;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.legend li {
+  --tone: #0a84ff;
+  display: grid;
+  gap: 1px;
+}
+
+.legend li[data-level="medium"] {
+  --tone: #ff9f0a;
+}
+
+.legend li[data-level="high"] {
+  --tone: var(--red);
+}
+
+.legend li > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.legend li > span:first-child::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.legend li > span:last-child {
+  padding-left: 13px;
+  white-space: nowrap;
+}
+
+/* ---------- the chosen crack line: a card over the toolbar ---------- */
+
+.line {
+  position: absolute;
+  bottom: calc(var(--s-4) + 64px + var(--s-3));
+  left: 50%;
+  z-index: 7;
+  display: grid;
+  gap: var(--s-2);
+  width: min(340px, calc(100% - 2 * var(--s-4)));
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-lg) !important;
+  transform: translateX(-50%);
+}
+
+.lineHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.lineClose {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -12px -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+.lineClose:hover {
+  color: var(--label);
+}
+
+.lineClose svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lineClose:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -6px;
+}
+
+.lineFigures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.lineFigures > div {
+  display: grid;
+  gap: 2px;
+}
+
+.lineFigures dt {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.lineFigures dd {
+  margin: 0;
+  font-size: var(--t-title3);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lineFigures small {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+.lineNote {
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
 /* the "dim the road" row: the same square, in the grey the road is dimmed to */
 .swatchDim {
   background: rgb(120 120 128 / 0.7);

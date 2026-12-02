@@ -115,11 +115,20 @@
   border-radius: var(--r-xl) !important;
 }
 
+/* the map's place: the flat map and the 3D one lie in it, one over the other */
 .map {
+  position: relative;
   grid-area: map;
   min-height: 0;
+  overflow: hidden;
   border-radius: calc(var(--r-xl) - 8px);
   corner-shape: squircle;
+  background: #0b0b0d;
+}
+
+.map > .layer {
+  position: absolute;
+  inset: 0;
 }
 
 /* ---------- the chosen section ---------- */
@@ -308,7 +317,7 @@
 
 .split i,
 .legend li {
-  --tone: #8e8e93;
+  --tone: #0a84ff;
 }
 
 .split i[data-level="medium"],

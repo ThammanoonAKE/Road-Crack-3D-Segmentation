@@ -1,6 +1,6 @@
 /* a damage level: three bars, as many filled as the level is high, and its name */
 .mark {
-  --tone: var(--label-2);
+  --tone: #0a84ff;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -15,7 +15,8 @@
   white-space: nowrap;
 }
 
-/* low is grey, medium orange, high the cracks' red: high damage is the most cracking */
+/* low is blue, medium orange, high the cracks' red: three colours that part from the road's grey and from
+   one another, also for eyes that do not tell red from green */
 .mark[data-level="medium"] {
   --tone: #ff9f0a;
 }

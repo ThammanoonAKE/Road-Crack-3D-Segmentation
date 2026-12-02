@@ -2,25 +2,26 @@
 
 import Image from "next/image";
 import { getPlace, pad2, type Section } from "@/lib/sections";
-import ground from "@/lib/basemap.json";
+import ground from "@/lib/road-top.json";
 import styles from "./SectionMap.module.css";
 
 /**
- * Where a survey's sections are, drawn to scale from the positions the phone stored with each clip, over a street
- * map of the area. The map is one picture served with the site (tools/section_basemap.py makes it from
- * OpenStreetMap), so showing it asks no map service for anything; its credit is shown on the plot.
- *   - A section's number sits on its position. A position is only as fine as the phone wrote it (about 11 m), and
- *     sections closer together than their numbers are wide have the numbers moved apart: each is then joined by a
- *     line to a dot at its own position.
+ * Where a survey's sections are, as a flat map with north up: the road's point cloud seen from straight above
+ * (one picture served with the site, tools/road_top.py) with each section's number at its place on the road.
+ *   - The places come from the road model itself (lib/road-map.json), in which every section's clip was
+ *     registered, so they are good to centimetres relative to one another. No GPS fix places anything here.
+ *   - Sections closer together than their numbers are wide have the numbers moved apart: each is then joined by
+ *     a line to a dot at its own place.
  *   - The plot is laid out in metres, east and north of the middle of the sections; the style sheet turns metres
  *     into pixels, so the same markup fits any panel.
- * With `onChoose`, a number is a button that chooses its section (demo/SurveyApp.tsx shows the chosen one beside
- * the plot); without it the map is a picture (the dashboard's survey card).
+ * With `onChoose`, a number is a button that chooses its section; without it the map is a picture (the
+ * dashboard's survey card). A survey's page shows this map until its 3D map (RoadMap3D) is ready, and instead of
+ * it where that cannot be drawn.
  */
 
 const SCALE_M = 25; // the length of the scale bar
-const MARGIN_M = 32; // kept clear round the outermost positions
-const APART_M = 15; // numbers are at least this far from one another
+const MARGIN_M = 24; // kept clear round the outermost sections
+const APART_M = 13; // numbers are at least this far from one another
 
 interface Spot {
   n: number;
@@ -33,18 +34,16 @@ interface Spot {
 function layout(sections: readonly Section[]) {
   const placed = sections.flatMap((s) => {
     const place = getPlace(s.n);
-    return place ? [{ n: s.n, ...place }] : [];
+    return place ? [{ n: s.n, east: place.x, north: -place.z }] : []; // the road map's z runs south
   });
   if (!placed.length) return null;
-  const lats = placed.map((p) => p.lat);
-  const lons = placed.map((p) => p.lon);
-  const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2;
-  const lon0 = (Math.min(...lons) + Math.max(...lons)) / 2;
-  const perLat = 110_574; // metres in a degree of latitude
-  const perLon = 111_320 * Math.cos((lat0 * Math.PI) / 180);
+  const east = placed.map((p) => p.east);
+  const north = placed.map((p) => p.north);
+  const east0 = (Math.min(...east) + Math.max(...east)) / 2;
+  const north0 = (Math.min(...north) + Math.max(...north)) / 2;
   const spots: Spot[] = placed.map((p) => {
-    const x = (p.lon - lon0) * perLon;
-    const y = (p.lat - lat0) * perLat;
+    const x = p.east - east0;
+    const y = p.north - north0;
     return { n: p.n, x, y, px: x, py: y };
   });
 
@@ -72,12 +71,12 @@ function layout(sections: readonly Section[]) {
 
   return {
     spots,
-    // the street map's west and north edges, and its size, in the plot's metres
+    // the picture's west and north edges, and its size, in the plot's metres
     ground: {
-      x: (ground.west - lon0) * perLon,
-      y: (ground.north - lat0) * perLat,
-      w: (ground.east - ground.west) * perLon,
-      h: (ground.north - ground.south) * perLat,
+      x: ground.west - east0,
+      y: -ground.north - north0,
+      w: ground.width * ground.metres_per_pixel,
+      h: ground.height * ground.metres_per_pixel,
     },
     width: 2 * (Math.max(...spots.map((s) => Math.max(Math.abs(s.x), Math.abs(s.px)))) + MARGIN_M),
     height: 2 * (Math.max(...spots.map((s) => Math.max(Math.abs(s.y), Math.abs(s.py)))) + MARGIN_M),
@@ -119,8 +118,8 @@ export function SectionMap({ sections, chosen = null, pointed = null, onChoose, 
         <Image
           src={ground.image}
           alt=""
-          width={ground.pixels}
-          height={ground.pixels}
+          width={ground.width}
+          height={ground.height}
           sizes="(min-width: 981px) 1100px, 220vw"
           className={styles.ground}
           style={
@@ -149,9 +148,6 @@ export function SectionMap({ sections, chosen = null, pointed = null, onChoose, 
         <span className={`${styles.north} mono`}>N</span>
         <span className={`${styles.scale} mono`}>{SCALE_M} m</span>
       </div>
-      <a href={ground.credit.href} className={styles.credit} target="_blank" rel="noreferrer">
-        {ground.credit.text}
-      </a>
 
       <ol className={styles.pins} aria-label={label}>
         {map.spots.map((s) => (

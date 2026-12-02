@@ -8,6 +8,17 @@ declare module "@mkkellogg/gaussian-splats-3d" {
     z: number;
     set(x: number, y: number, z: number): Vec3;
     fromArray(a: ArrayLike<number>): Vec3;
+    clone(): Vec3;
+    /** From normalised device coordinates to the world, through the camera. */
+    unproject(camera: Camera): Vec3;
+  }
+
+  interface Camera {
+    position: Vec3;
+    up: Vec3;
+    /** The vertical field of view, in degrees. */
+    fov: number;
+    updateMatrixWorld(): void;
   }
 
   interface OrbitControls {
@@ -25,10 +36,10 @@ declare module "@mkkellogg/gaussian-splats-3d" {
 
   export class Viewer {
     constructor(options: Record<string, unknown>);
-    camera: { position: Vec3; up: Vec3 };
+    camera: Camera;
     controls: OrbitControls | null;
     devicePixelRatio: number;
-    renderer: { setPixelRatio(ratio: number): void };
+    renderer: { setPixelRatio(ratio: number): void; domElement: HTMLCanvasElement };
     splatMesh: {
       devicePixelRatio: number;
       getSplatCount(): number;

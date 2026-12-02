@@ -11,7 +11,9 @@
 //
 // What is measured here (tools/crack_metrics.mjs, step 6) is the width of the dark core along each crack, taken
 // every centimetre of its length: the opening as the reconstruction shows it, with the shade and the broken edges
-// beside it. It can therefore be wider than the opening an inspector's gauge would read. crack-metrics.json holds,
+// beside it. It can therefore be wider than the opening an inspector's gauge would read. Where the labelled band
+// is over 50 mm wide it is a broken patch, not one crack, and counts as high by the manual's rule for spalling over
+// 50 mm wide. A crack's core is compared with the road right beside its band, and is never wider than the band. crack-metrics.json holds,
 // for each section, the share of its crack length at each level, and the section's level is the one that holds
 // the most. The site says how the level is worked out wherever it shows one.
 

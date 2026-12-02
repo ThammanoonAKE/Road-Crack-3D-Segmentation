@@ -1,13 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { CanvasBoundary } from "@/components/CanvasBoundary";
 import { ArrowLeft, ArrowRight, Cube, External } from "@/components/Icons";
 import { useLang } from "@/components/LangProvider";
 import ui from "@/components/ui.module.css";
 import {
-  PLACE_PRECISION_M,
   coordinates,
   getMetrics,
   getPlace,
@@ -16,6 +17,7 @@ import {
   pad2,
 } from "@/lib/sections";
 import { LEVELS, MANUAL_URL, WIDEST_MM, levelOf } from "@/lib/severity";
+import { hasWebGL2 } from "@/lib/splat-controller";
 import { getSurvey } from "@/lib/surveys";
 import { SectionCharts } from "./SectionCharts";
 import { SectionMap } from "./SectionMap";
@@ -30,12 +32,20 @@ import styles from "./SurveyApp.module.css";
  *     is, what was measured of its cracks (lib/crack-metrics.json), and the one button that opens it
  *     in the 3D viewer.
  *   - Under it, the sections compared: every figure in a table, and four small charts of them.
+ * The map is the road's point cloud in 3D (RoadMap3D), which the page fetches after it has opened; the flat map
+ * (SectionMap) stands there until then, and stays where the 3D one cannot be drawn or the browser saves data.
  * A section is chosen by its number on the map, its picture in the row under the map, its row in the table,
  * its column in a chart, or the two arrows; pointing at one of those marks the same section in the others.
  *
  * The chosen section is kept in the address (/demo/2026-11-02#3), so the viewer's back link, a reload and a
  * shared link all return to it.
  */
+
+// three.js and the road's points load after the page is interactive, and only in the browser
+const RoadMap3D = dynamic(() => import("./RoadMap3D"), { ssr: false });
+const never = () => () => {};
+/** Whether the 3D map is worth trying: WebGL 2, and a browser that has not asked to save data. */
+const wants3d = () => hasWebGL2() && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 const watchers = new Set<() => void>();
 function watch(changed: () => void) {
@@ -71,6 +81,11 @@ export function SurveyApp({ id }: { id: string }) {
   const named = useSyncExternalStore(watch, fromAddress, () => 0);
   const [pointed, setPointed] = useState<number | null>(null); // the section the mouse is on, wherever it is shown
   const [highlight, setHighlight] = useState(true);
+  const in3d = useSyncExternalStore(never, wants3d, () => false);
+  const [drawn, setDrawn] = useState(false); // the 3D map has its first points
+  const [failed, setFailed] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+  const onFailed = useCallback(() => setFailed(true), []);
 
   const survey = getSurvey(id);
   if (!survey) return null;
@@ -85,7 +100,7 @@ export function SurveyApp({ id }: { id: string }) {
     return sections[(at + by + sections.length) % sections.length].n;
   };
   const day = d.day(survey.day, survey.month, survey.year);
-  const corrected = sections.filter((s) => getPlace(s.n)?.corrected).map((s) => s.n);
+  const show3d = in3d && !failed;
 
   return (
     <div className={styles.page}>
@@ -130,16 +145,37 @@ export function SurveyApp({ id }: { id: string }) {
         </header>
 
         <div className={`${styles.stage} lg`}>
-          <SectionMap
-            className={styles.map}
-            sections={sections}
-            chosen={chosen}
-            pointed={pointed}
-            onChoose={choose}
-            onPoint={setPointed}
-            label={d.mapLabel}
-            nameOf={name}
-          />
+          <div className={styles.map}>
+            {!(show3d && drawn) && (
+              <SectionMap
+                className={styles.layer}
+                sections={sections}
+                chosen={chosen}
+                pointed={pointed}
+                onChoose={choose}
+                onPoint={setPointed}
+                label={d.mapLabel}
+                nameOf={name}
+              />
+            )}
+            {show3d && (
+              <CanvasBoundary onError={onFailed}>
+                <RoadMap3D
+                  className={styles.layer}
+                  sections={sections}
+                  chosen={chosen}
+                  pointed={pointed}
+                  onChoose={choose}
+                  onPoint={setPointed}
+                  onReady={onDrawn}
+                  onError={onFailed}
+                  label={d.mapLabel}
+                  nameOf={name}
+                  words={d.map3d}
+                />
+              </CanvasBoundary>
+            )}
+          </div>
 
           <section className={styles.detail} aria-labelledby="demo-name">
             <div className={styles.media} data-on={highlight}>
@@ -350,7 +386,7 @@ export function SurveyApp({ id }: { id: string }) {
           </a>
         </p>
         <p className={styles.note}>
-          {t.viewer.measureNote} {d.caption(Math.round(PLACE_PRECISION_M), corrected)}
+          {t.viewer.measureNote} {d.caption}
         </p>
       </div>
     </div>

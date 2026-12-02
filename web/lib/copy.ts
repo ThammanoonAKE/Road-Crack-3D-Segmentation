@@ -54,7 +54,7 @@ const th = {
   demo: {
     dashboard: "แดชบอร์ด",
     title: (day: string) => `การสำรวจ ${day}`,
-    hint: "เลือกหลุมจากแผนที่หรือแถวภาพ เพื่อดูผลการวัดของหลุมนั้น",
+    hint: "เลือกหลุมจากแผนที่ถนนหรือแถวภาพ เพื่อดูผลการวัดของหลุมนั้น",
     rowLabel: "ภาพของหลุมในการสำรวจนี้",
     section: "หลุม",
     mapLabel: "แผนที่ตำแหน่งของหลุมในการสำรวจนี้ เลือกหลุมได้จากหมายเลข",
@@ -95,6 +95,7 @@ const th = {
     severityNote: (low: number, medium: number) =>
       `ระดับความเสียหายใช้เกณฑ์ความกว้างรอยแตกของผิวทางคอนกรีตตามคู่มือของกรมทางหลวง: เล็กน้อย ไม่เกิน ${low} มม. ปานกลาง ${low}–${medium} มม. สูง มากกว่า ${medium} มม. ` +
       "ความกว้างวัดจากแกนมืดกลางรอยแตกในแบบจำลอง ทุก 1 ซม. ตามแนวรอยแตก หลุมได้ระดับที่ความยาวรอยแตกส่วนใหญ่อยู่ และช่องเปิดที่แสดงเป็นค่ากลาง " +
+      "บริเวณที่แถบรอยแตกกว้างกว่า 50 มม. นับเป็นระดับสูง ตามที่คู่มือให้รอยบิ่นกะเทาะกว้างกว่า 50 มม. เป็นระดับสูง " +
       "แกนมืดรวมเงาและขอบที่บิ่นไว้ด้วย จึงอาจกว้างกว่าช่องเปิดที่ผู้ตรวจวัดได้ และยังไม่ได้พิจารณารอยเลื่อนต่างระดับ",
     manual: "คู่มือตรวจสอบและประเมินสภาพความเสียหายของผิวทาง กรมทางหลวง",
     share: "พื้นผิวที่เป็นรอยแตก",
@@ -104,9 +105,18 @@ const th = {
     openMap: "เปิดในแผนที่",
     open: (n: number) => `เปิดหลุม ${n} แบบ 3 มิติ`,
     size: (mb: number) => `ไฟล์แบบจำลอง ${mb} MB`,
-    caption: (m: number, corrected: number[]) =>
-      `ตำแหน่งบนแผนที่มาจาก GPS ของโทรศัพท์ขณะเริ่มถ่ายแต่ละคลิป ละเอียดประมาณ ${m} ม. หลุมที่อยู่ใกล้กันกว่านั้นจึงแสดงเรียงชิดกัน` +
-      (corrected.length ? ` ตำแหน่งของหลุม ${corrected.join(", ")} แก้ไขด้วยมือ` : ""),
+    caption:
+      "ตำแหน่งของหลุมมาจากแบบจำลองถนนที่สร้างจากคลิปเดินถนน โดยจับคู่ภาพจากคลิปของแต่ละหลุมเข้ากับแบบจำลองนั้น ไม่ได้ใช้ GPS ของโทรศัพท์วางหมุด " +
+      "ตำแหน่งระหว่างหลุมจึงคลาดเคลื่อนระดับเซนติเมตร ส่วนละติจูดและลองจิจูดอาจคลาดได้หลายเมตรทั้งแผนที่",
+    map3d: {
+      hint: "ลากเพื่อหมุน · Ctrl + ล้อเมาส์เพื่อซูม",
+      explore: "สำรวจแผนที่",
+      done: "เสร็จ",
+      zoomIn: "ซูมเข้า",
+      zoomOut: "ซูมออก",
+      reset: "กลับมุมมองเริ่มต้น",
+      loading: (percent: number) => `กำลังโหลดแผนที่ความละเอียดสูง ${percent}%`,
+    },
   },
   method: {
     kicker: "01 — วิธีการ",
@@ -245,6 +255,15 @@ const th = {
     showPanel: "แสดงแผงควบคุม",
     hidePanel: "ซ่อนแผงควบคุม",
     hint: "ลากซ้ายเพื่อหมุน · ลากขวาเพื่อเลื่อน · ล้อเมาส์เพื่อซูม",
+    lineHint: "กดที่รอยแตกเพื่อดูความกว้างและความลึก",
+    legend: "สีของรอยแตกตามระดับความเสียหาย",
+    line: "รอยแตกที่เลือก",
+    lineWidth: "กว้าง",
+    lineDepth: "ลึก",
+    lineLength: "ยาว",
+    lineNote: "ค่าประมาณจากแบบจำลอง ความลึกคือเท่าที่กล้องมองเห็นลงไปในรอยแตก",
+    lineFine: "เส้นบางกว่าที่แบบจำลองวัดได้ (ตารางวัดละเอียด 1 มม.)",
+    lineClose: "ปิด",
     downloading: "กำลังดาวน์โหลดแบบจำลอง",
     preparing: "กำลังเตรียมข้อมูลสำหรับแสดงผล",
     slow: (mb: number) => `ไฟล์ขนาด ${mb} MB อาจใช้เวลาสักครู่บนเครือข่ายที่ช้า`,
@@ -262,9 +281,10 @@ const th = {
     surfaceArea: "พื้นผิวที่สำรวจ",
     crackArea: "พื้นที่รอยแตก",
     crackLength: "ความยาวรอยแตก",
-    crackWidth: "ความกว้างเฉลี่ย",
+    crackWidth: "ความกว้างช่องเปิด (ค่ากลาง)",
+    crackDepth: "ความลึกที่มองเห็น (ค่ากลาง)",
     measureNote:
-      "ค่าประมาณ วัดบนระนาบถนนโดยถือว่าโทรศัพท์อยู่สูงจากพื้น 1.5 ม. ความกว้างเป็นของแถบที่โมเดลระบุ ซึ่งกว้างกว่าช่องเปิดของรอยแตก",
+      "ค่าประมาณ วัดบนระนาบถนนโดยถือว่าโทรศัพท์อยู่สูงจากพื้น 1.5 ม. พื้นที่รอยแตกเป็นของแถบที่โมเดลระบุ ซึ่งกว้างกว่าช่องเปิดของรอยแตก ความกว้างวัดจากแกนมืดของรอยแตก และความลึกคือเท่าที่กล้องมองเห็นลงไป",
     keys: "แป้นลัด",
     sectionKeys: "เปลี่ยนหลุม",
     orbitKeys: "หมุนและเอียงมุมมอง",
@@ -368,6 +388,7 @@ const en: Copy = {
     severityNote: (low: number, medium: number) =>
       `Damage levels follow the Department of Highways' crack-width criteria for concrete pavement: low up to ${low} mm, medium ${low} to ${medium} mm, high over ${medium} mm. ` +
       "The width is that of the dark core along each crack in the reconstruction, measured every centimetre of its length. A section takes the level most of its crack length is at, and the opening shown is the median. " +
+      "Where the cracked band is over 50 mm wide it counts as high, as the manual has spalling over 50 mm wide. " +
       "The dark core takes in shade and broken edges, so it can be wider than the opening an inspector would measure; faulting is not considered.",
     manual: "Department of Highways manual for inspecting and assessing pavement damage (in Thai)",
     share: "Cracked surface",
@@ -377,9 +398,18 @@ const en: Copy = {
     openMap: "Open in a map",
     open: (n: number) => `Open section ${n} in 3D`,
     size: (mb: number) => `Reconstruction file, ${mb} MB`,
-    caption: (m: number, corrected: number[]) =>
-      `Positions on the map are the phone's GPS fix when each clip's recording started, to about ${m} m; sections closer together than that are shown side by side.` +
-      (corrected.length ? ` Section ${corrected.join(", ")} was placed by hand.` : ""),
+    caption:
+      "The sections' places come from a model of the road built from the walk clips, in which frames of each section's clip were registered; no phone GPS fix places a section. " +
+      "They are good to centimetres relative to one another, while latitude and longitude can be several metres off for the map as a whole.",
+    map3d: {
+      hint: "Drag to turn · Ctrl + scroll to zoom",
+      explore: "Explore the map",
+      done: "Done",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      reset: "Back to the opening view",
+      loading: (percent: number) => `Loading the detailed map, ${percent}%`,
+    },
   },
   method: {
     kicker: "01 — Method",
@@ -518,6 +548,15 @@ const en: Copy = {
     showPanel: "Show controls",
     hidePanel: "Hide controls",
     hint: "Left-drag to orbit · right-drag to pan · scroll to zoom",
+    lineHint: "Click a crack to see its width and depth",
+    legend: "Crack colours, by damage level",
+    line: "The chosen crack",
+    lineWidth: "Width",
+    lineDepth: "Depth",
+    lineLength: "Length",
+    lineNote: "Estimates from the reconstruction. The depth is as far as the camera saw down the crack.",
+    lineFine: "Finer than the reconstruction can measure (the measuring grid is 1 mm)",
+    lineClose: "Close",
     downloading: "Downloading the reconstruction",
     preparing: "Preparing for display",
     slow: (mb: number) => `The file is ${mb} MB and may take a while on a slow connection`,
@@ -535,9 +574,10 @@ const en: Copy = {
     surfaceArea: "Surveyed surface",
     crackArea: "Crack area",
     crackLength: "Crack length",
-    crackWidth: "Mean width",
+    crackWidth: "Opening width (median)",
+    crackDepth: "Visible depth (median)",
     measureNote:
-      "Approximate: measured on the road plane, assuming the phone was held 1.5 m above it. The width is that of the labelled band, which is wider than the crack's opening.",
+      "Approximate: measured on the road plane, assuming the phone was held 1.5 m above it. The crack area is that of the labelled band, which is wider than the crack's opening. The width is that of the cracks' dark core, and the depth is as far as the camera saw down them.",
     keys: "Shortcuts",
     sectionKeys: "change section",
     orbitKeys: "orbit and tilt",

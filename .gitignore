@@ -14,6 +14,10 @@ data/
 # The trained weights are not distributed with the repository; each sits beside its crack_detector.py
 models/**/*.pt
 
+# The road's fine point clouds (32 and 65 MB) are served from the bucket; the 10 cm one is committed
+web/public/media/road/surface_2cm.bin
+web/public/media/road/surface_3cm.bin
+
 # TensorRT artefacts are tied to one GPU and TensorRT version; rebuild them with edge_ai/trt_crack.py
 *.onnx
 *.engine

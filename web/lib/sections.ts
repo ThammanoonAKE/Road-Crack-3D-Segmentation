@@ -2,7 +2,7 @@
 // gaussians = the .json "gaussians" field, crack = the number of indices in the .cracks.bin, bytes = the .ksplat size.
 
 import measured from "./crack-metrics.json";
-import gps from "./hole-gps.json";
+import road from "./road-map.json";
 
 export type Refinement = "top" | "tiles4k";
 
@@ -18,6 +18,9 @@ export interface CrackMetrics {
   /** The median width of the cracks' dark core, measured every centimetre along them: their opening as the
    *  reconstruction shows it. */
   opening_mm: number;
+  /** The median depth the reconstruction shows inside the cracks, under the road beside them: as far as the
+   *  phone saw down them, not their full depth. */
+  depth_mm: number;
   /** The share of the crack length at each of the Department of Highways' damage levels (lib/severity.ts). */
   levels: { low: number; medium: number; high: number };
 }
@@ -60,25 +63,42 @@ export function splatUrl(n: number, ext: "ksplat" | "json" | "cracks.bin"): stri
   return `${SPLAT_BASE}/hole_${n}.${ext}`;
 }
 
-/** Where a section's clip was filmed: the phone's own fix when recording started (tools/hole_gps.py). */
+/**
+ * Where a section is. The place comes from the road model (lib/road-map.json): the road was reconstructed from the
+ * walk clips, and each section was placed in it by registering frames of its own clip, so the sections are good
+ * to centimetres relative to one another. No phone GPS fix places a section. Only the model's bearing and its
+ * position on the Earth were fitted to GPS fixes, so latitude and longitude can be several metres off as a whole.
+ */
 export interface Place {
+  /** Metres east of the road map's origin, and south of it (the map's z runs south). */
+  x: number;
+  z: number;
+  /** Metres over the origin: the road's height there. */
+  y: number;
+  /** How far the section reaches from its place, in metres. */
+  radius: number;
   lat: number;
   lon: number;
-  /** The phone's fix was wrong, and this position was set by hand (lib/hole-gps-corrections.json). */
-  corrected?: boolean;
 }
 
-/** How fine those positions are: the phone keeps four decimals of a degree, about 11 m. */
-export const PLACE_PRECISION_M = gps.precision_m;
+interface Located {
+  x: number;
+  y: number;
+  z: number;
+  radius_m: number;
+  lat: number;
+  lon: number;
+}
 
 export function getPlace(n: number): Place | undefined {
-  return (gps.sections as Record<string, Place>)[String(n)];
+  const found = (road.sections as unknown as Record<string, Located>)[String(n)];
+  return found && { x: found.x, y: found.y, z: found.z, radius: found.radius_m, lat: found.lat, lon: found.lon };
 }
 
-/** Latitude and longitude as the phone wrote them, e.g. "13.7593, 100.5686". */
-export const coordinates = (p: Place) => `${p.lat.toFixed(gps.decimals)}, ${p.lon.toFixed(gps.decimals)}`;
+/** Latitude and longitude to five decimals (about a metre), e.g. "13.75934, 100.56861". */
+export const coordinates = (p: Place) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
 
-/** A link that shows the position on a street map, with every decimal it has (six is about 0.1 m). */
+/** A link that shows the place on a street map. */
 export const mapLink = (p: Place) =>
   `https://www.google.com/maps/search/?api=1&query=${Number(p.lat.toFixed(6))},${Number(p.lon.toFixed(6))}`;
 

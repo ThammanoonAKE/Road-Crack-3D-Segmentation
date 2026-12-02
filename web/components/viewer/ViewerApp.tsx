@@ -19,8 +19,10 @@ import {
   pad2,
   share,
 } from "@/lib/sections";
-import { SplatController, hasWebGL2, type Stage } from "@/lib/splat-controller";
+import { LEVELS, WIDEST_MM } from "@/lib/severity";
+import { SplatController, hasWebGL2, type CrackLine, type Stage } from "@/lib/splat-controller";
 import { surveyOf } from "@/lib/surveys";
+import { Severity } from "../demo/Severity";
 import ui from "../ui.module.css";
 import styles from "./ViewerApp.module.css";
 
@@ -32,7 +34,7 @@ let chosenSs: number | null = null;
 export function ViewerApp({ n }: { n: number }) {
   const section = getSection(n)!;
   const metrics = getMetrics(n);
-  const place = getPlace(n); // where the clip was filmed; the row opens a street map
+  const place = getPlace(n); // where the section is on the road; the row opens a street map
   const { t } = useLang();
   const v = t.viewer;
   const router = useRouter();
@@ -52,6 +54,9 @@ export function ViewerApp({ n }: { n: number }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [info, setInfo] = useState({ ss: 1, options: [1], gpu: "" });
+  const [byLevel, setByLevel] = useState(false); // the cracks are coloured by level, and a line can be chosen
+  const [line, setLine] = useState<CrackLine | null>(null); // the crack line the visitor chose
+  const press = useRef({ x: 0, y: 0, at: 0 });
 
   // On a phone the panel starts closed: the reconstruction comes first.
   useEffect(() => {
@@ -82,7 +87,9 @@ export function ViewerApp({ n }: { n: number }) {
       chosenSs,
     )
       .then(() => {
-        if (live) setInfo({ ss: c.info.ss, options: c.info.options, gpu: c.info.gpu });
+        if (!live) return;
+        setInfo({ ss: c.info.ss, options: c.info.options, gpu: c.info.gpu });
+        setByLevel(c.hasLines);
       })
       .catch((err: unknown) => {
         if (!live) return;
@@ -108,6 +115,21 @@ export function ViewerApp({ n }: { n: number }) {
   useEffect(() => {
     if (status === "ready") ctrl.current?.setAutoRotate(autoRotate);
   }, [status, autoRotate]);
+
+  // A press that is let go where it began chooses the crack line under it (a drag turns the view instead).
+  const choose = (found: { id: number; line: CrackLine } | null) => {
+    ctrl.current?.choose(found ? found.id : -1);
+    setLine(found ? found.line : null);
+  };
+  const onPress = (e: React.PointerEvent) => {
+    press.current = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+  };
+  const onRelease = (e: React.PointerEvent) => {
+    const began = press.current;
+    if (e.button !== 0 || !highlight || !byLevel) return;
+    if (Math.hypot(e.clientX - began.x, e.clientY - began.y) > 6 || e.timeStamp - began.at > 600) return;
+    choose(ctrl.current?.pick(e.clientX, e.clientY) ?? null);
+  };
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === app.current);
@@ -141,6 +163,7 @@ export function ViewerApp({ n }: { n: number }) {
       else if (k === "arrowdown") c?.nudge(0, -4);
       else if (k === "+" || k === "=") c?.nudge(0, 0, 0.9);
       else if (k === "-" || k === "_") c?.nudge(0, 0, 1.1);
+      else if (k === "escape") choose(null);
       else if (k === "c") setHighlight((h) => !h);
       else if (k === "r") c?.resetView();
       else if (k === "a") setAutoRotate((a) => !a);
@@ -161,7 +184,14 @@ export function ViewerApp({ n }: { n: number }) {
 
   return (
     <div ref={app} className={styles.app} data-panel={panelOpen}>
-      <div ref={stage} className={styles.stage} aria-label={v.stage(n)} role="img" />
+      <div
+        ref={stage}
+        className={styles.stage}
+        aria-label={v.stage(n)}
+        role="img"
+        onPointerDown={onPress}
+        onPointerUp={onRelease}
+      />
 
       <header className={styles.top}>
         <Link href={back} className={`${styles.back} lg-clear`} aria-label={v.back}>
@@ -255,7 +285,11 @@ export function ViewerApp({ n }: { n: number }) {
               </div>
               <div>
                 <dt>{v.crackWidth}</dt>
-                <dd className="mono">{metrics.width_mm} mm</dd>
+                <dd className="mono">{metrics.opening_mm.toFixed(1)} mm</dd>
+              </div>
+              <div>
+                <dt>{v.crackDepth}</dt>
+                <dd className="mono">{metrics.depth_mm.toFixed(1)} mm</dd>
               </div>
             </dl>
             <p className={styles.note}>{v.measureNote}</p>
@@ -272,11 +306,21 @@ export function ViewerApp({ n }: { n: number }) {
             disabled={!ready}
           >
             <span className={styles.rowLabel}>
-              <span className={styles.swatch} aria-hidden />
+              <span className={styles.swatch} data-levels={byLevel} aria-hidden />
               {v.highlight}
             </span>
             <span className={ui.switch} aria-hidden />
           </button>
+          {byLevel && (
+            <ul className={styles.legend} aria-label={v.legend}>
+              {LEVELS.map((level) => (
+                <li key={level} data-level={level}>
+                  <span>{t.demo.levels[level]}</span>
+                  <span>{t.demo.ranges(WIDEST_MM.low, WIDEST_MM.medium)[level]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <label className={styles.range}>
             <span>{v.strength}</span>
             <input
@@ -358,7 +402,7 @@ export function ViewerApp({ n }: { n: number }) {
           disabled={!ready}
           title={`${v.highlight} (C)`}
         >
-          <span className={styles.toolSwatch} aria-hidden />
+          <span className={styles.toolSwatch} data-levels={byLevel} aria-hidden />
           <span className={styles.toolText}>{v.highlight}</span>
         </button>
         <button
@@ -405,7 +449,47 @@ export function ViewerApp({ n }: { n: number }) {
         </button>
       </div>
 
-      <p className={`${styles.hint} lg-clear`}>{v.hint}</p>
+      <p className={`${styles.hint} lg-clear`}>
+        {v.hint}
+        {byLevel && highlight && ` · ${v.lineHint}`}
+      </p>
+
+      {/* the chosen crack line: its level, and how wide, deep and long it is */}
+      {line && highlight && (
+        <section className={`${styles.line} lg-thick`} aria-label={v.line} aria-live="polite">
+          <div className={styles.lineHead}>
+            <Severity level={line.level} label={t.demo.levels[line.level]} />
+            <button type="button" className={styles.lineClose} onClick={() => choose(null)} aria-label={v.lineClose}>
+              <svg viewBox="0 0 16 16" aria-hidden>
+                <path d="m4 4 8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+          <dl className={styles.lineFigures}>
+            <div>
+              <dt>{v.lineWidth}</dt>
+              {/* the measuring grid is 1 mm fine: a crack with no core that it can find is narrower than that */}
+              <dd className="mono" title={line.opening_mm < 1 ? v.lineFine : undefined}>
+                {line.opening_mm < 1 ? "< 1" : line.opening_mm.toFixed(1)} <small>mm</small>
+              </dd>
+            </div>
+            <div>
+              <dt>{v.lineDepth}</dt>
+              <dd className="mono">
+                {line.depth_mm.toFixed(1)} <small>mm</small>
+              </dd>
+            </div>
+            <div>
+              <dt>{v.lineLength}</dt>
+              <dd className="mono">
+                {line.length_m >= 1 ? line.length_m.toFixed(2) : (line.length_m * 100).toFixed(0)}{" "}
+                <small>{line.length_m >= 1 ? "m" : "cm"}</small>
+              </dd>
+            </div>
+          </dl>
+          <p className={styles.lineNote}>{v.lineNote}</p>
+        </section>
+      )}
 
       {(status === "download" || status === "prepare") && (
         <div className={styles.overlay} role="status" aria-live="polite">

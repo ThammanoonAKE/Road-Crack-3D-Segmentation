@@ -1,0 +1,9 @@
+{
+ "note": "Made by tools/road_top.py: the road's point cloud from straight above, in the frame of road-map.json.",
+ "image": "/media/road/top.webp",
+ "width": 1411,
+ "height": 1001,
+ "west": -70.289,
+ "north": -63.685,
+ "metres_per_pixel": 0.125
+}

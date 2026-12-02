@@ -1,0 +1,218 @@
+/* The 3D map fills the place it is given. It is not shown until its first points are drawn: the flat map stands
+   there until then. */
+.frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0b0b0d;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.frame[data-ready="true"] {
+  opacity: 1;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+  cursor: grab;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+/* On a touch screen the map lets the finger scroll the page until "explore" is pressed. The numbers, which are
+   not part of the canvas, can be pressed either way. */
+.frame[data-taking="false"] .canvas canvas {
+  pointer-events: none;
+}
+
+/* The numbers lie over the canvas. Each is moved to its place by a transform, set every frame; its own middle is
+   put on that place. The chosen one lies over its neighbours, where two sections are close. */
+.numbers {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.numbers li {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  pointer-events: auto;
+}
+
+.numbers li[data-chosen="true"] {
+  z-index: 1;
+}
+
+/* A section's number, standing at its place. Sections can be 6 m apart, so the target is no larger than the
+   number with a little round it: a 44 px one would cover its neighbour. The row of pictures has full targets. */
+.pin {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--label);
+  cursor: pointer;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% !important;
+  font-size: 11px;
+  font-weight: 600;
+  transition:
+    scale var(--dur) var(--spring),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.pin:hover .dot,
+.pin[data-pointed="true"] .dot {
+  scale: 1.15;
+}
+
+/* the chosen section: white, larger, with a ring */
+.pin[aria-pressed="true"] .dot {
+  scale: 1.3;
+  background: #fff;
+  color: #000;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 0.22),
+    0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+.pin:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+/* which way north is, as the view is turned: the needle turns, the letter stays upright */
+.north {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: var(--t-caption);
+  font-weight: 600;
+  color: var(--label);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+}
+
+.needle {
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 11px solid var(--label);
+  transform-origin: 50% 60%;
+}
+
+.hint {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 6;
+  padding: 5px 12px;
+  border-radius: var(--r-capsule) !important;
+  font-size: var(--t-caption);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* how far the full cloud's download is, while the 10 cm one stands in */
+.arriving {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  padding: 5px 12px;
+  border-radius: var(--r-capsule) !important;
+  font-family: var(--font-sans);
+  font-size: var(--t-caption);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* zoom in, zoom out, the opening view; on a touch screen, "explore" before them */
+.tools {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-capsule) !important;
+}
+
+.tools button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-capsule);
+  background: none;
+  color: var(--label);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tools button:hover {
+  background: var(--fill-2);
+}
+
+.tools button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.tools svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tools .explore {
+  padding: 0 var(--s-4);
+  font-size: var(--t-footnote);
+  font-weight: 600;
+}
+
+.tools .explore[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .dot {
+    transition: none;
+  }
+}
