@@ -9,14 +9,14 @@ import { getMetrics, pad2 } from "@/lib/sections";
 import { SURVEYS, type Survey } from "@/lib/surveys";
 import { CountUp } from "./CountUp";
 import { SectionMap } from "./SectionMap";
-import { area, percentDigits } from "./measures";
+import { area } from "./measures";
 import styles from "./Dashboard.module.css";
 
 /**
  * The /demo page: the dashboard. Four tiles add every survey up, and under them each survey is one card: its map,
- * its name, its sections' pictures, its totals and the button that opens it (/demo/2026-11-02), where the
- * sections are looked at one by one. The page is short enough for the first card's button to be in view when it
- * opens.
+ * its name, its sections' pictures and the button that opens it (/demo/2026-11-02), where the sections are looked
+ * at one by one. A survey's own figures are on its page, not repeated on its card. The page is short enough for
+ * the first card's button to be in view when it opens.
  */
 
 const TOTAL = {
@@ -39,44 +39,32 @@ export function Dashboard() {
   const { t } = useLang();
   const d = t.dashboard;
   const latest = SURVEYS[0];
-  const share = TOTAL.surface_m2 ? (100 * TOTAL.crack_m2) / TOTAL.surface_m2 : 0;
+  const share = TOTAL.checked_m2 ? (100 * TOTAL.crack_m2) / TOTAL.checked_m2 : 0;
 
   return (
     <div className={styles.page}>
       <div className={ui.wrap}>
         <header className={styles.head}>
-          <p className={ui.kicker}>{d.kicker}</p>
           <h1 className={ui.title}>{d.title}</h1>
           <p className={styles.lead}>{d.lead}</p>
         </header>
 
         <dl className={styles.tiles} aria-label={d.tilesLabel}>
-          <div className={`${styles.tile} lg`} style={{ "--i": 0 } as React.CSSProperties}>
-            <dt>{d.tiles.surveys}</dt>
+          <div className={`${styles.tile} ${styles.cracked} surface`} style={{ "--i": 0 } as React.CSSProperties}>
+            <dt>{d.tiles.share}</dt>
             <dd>
-              <span className={`${styles.figure} mono`}>
-                <CountUp value={SURVEYS.length} />
+              <span className={styles.figure}>
+                <CountUp value={share} digits={1} />
+                <small> %</small>
               </span>
-              {latest && (
-                <span className={styles.under}>{d.latest(t.demo.day(latest.day, latest.month, latest.year))}</span>
-              )}
+              <span className={styles.under}>{d.ofChecked(TOTAL.crack_m2.toFixed(2), area(TOTAL.checked_m2))}</span>
             </dd>
           </div>
 
-          <div className={`${styles.tile} lg`} style={{ "--i": 1 } as React.CSSProperties}>
-            <dt>{d.tiles.sections}</dt>
-            <dd>
-              <span className={`${styles.figure} mono`}>
-                <CountUp value={TOTAL.sections} />
-              </span>
-              <span className={styles.under}>{d.labelled(TOTAL.measured, TOTAL.sections)}</span>
-            </dd>
-          </div>
-
-          <div className={`${styles.tile} lg`} style={{ "--i": 2 } as React.CSSProperties}>
+          <div className={`${styles.tile} surface`} style={{ "--i": 1 } as React.CSSProperties}>
             <dt>{d.tiles.length}</dt>
             <dd>
-              <span className={`${styles.figure} mono`}>
+              <span className={styles.figure}>
                 <CountUp value={TOTAL.length_m} digits={1} />
                 <small> m</small>
               </span>
@@ -88,16 +76,28 @@ export function Dashboard() {
             </dd>
           </div>
 
-          <div className={`${styles.tile} ${styles.cracked} lg`} style={{ "--i": 3 } as React.CSSProperties}>
-            <dt>{d.tiles.share}</dt>
+          <div className={`${styles.tile} surface`} style={{ "--i": 2 } as React.CSSProperties}>
+            <dt>{d.tiles.sections}</dt>
             <dd>
-              <span className={`${styles.figure} mono`}>
-                <CountUp value={share} digits={percentDigits(share)} />
-                <small> %</small>
+              <span className={styles.figure}>
+                <CountUp value={TOTAL.sections} />
               </span>
-              <span className={styles.under}>
-                {d.ofSurface(TOTAL.crack_m2.toFixed(2), area(TOTAL.surface_m2))}
+              <span className={styles.under}>{d.labelled(TOTAL.measured, TOTAL.sections)}</span>
+            </dd>
+          </div>
+
+          <div className={`${styles.tile} surface`} style={{ "--i": 3 } as React.CSSProperties}>
+            <dt>{d.tiles.road}</dt>
+            <dd>
+              <span className={styles.figure}>
+                {area(TOTAL.surface_m2)}
+                <small> m²</small>
               </span>
+              {latest && (
+                <span className={styles.under}>
+                  {d.surveys(SURVEYS.length, t.demo.day(latest.day, latest.month, latest.year))}
+                </span>
+              )}
             </dd>
           </div>
         </dl>
@@ -123,7 +123,7 @@ function SurveyCard({ survey }: { survey: Survey }) {
   const name = (n: number) => `${t.demo.section} ${n}`;
 
   return (
-    <article className={`${styles.card} lg`}>
+    <article className={`${styles.card} surface`}>
       {/* the map's credit is a link of its own; everything else in the card opens the survey */}
       <div className={styles.visual}>
         <SectionMap className={styles.map} sections={survey.sections} label={d.mapLabel} nameOf={name} />
@@ -157,30 +157,6 @@ function SurveyCard({ survey }: { survey: Survey }) {
         </ul>
 
         <div className={styles.bottom}>
-          <dl className={styles.stats}>
-            <div className={styles.cracked}>
-              <dt>{d.stats.share}</dt>
-              <dd className="mono">
-                {(100 * survey.share).toFixed(percentDigits(100 * survey.share))}
-                <small> %</small>
-              </dd>
-            </div>
-            <div>
-              <dt>{d.stats.length}</dt>
-              <dd className="mono">
-                {survey.length_m.toFixed(1)}
-                <small> m</small>
-              </dd>
-            </div>
-            <div>
-              <dt>{d.stats.area}</dt>
-              <dd className="mono">
-                {survey.crack_m2.toFixed(2)}
-                <small> m²</small>
-              </dd>
-            </div>
-          </dl>
-
           {/* drawn as the view's button; the survey's name above is the link, and it covers the card */}
           <span className={`${ui.primary} ${styles.open}`} aria-hidden>
             {d.open(survey.sections.length)}

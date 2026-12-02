@@ -217,18 +217,20 @@ therefore approximate:
 - The viewer opens with the camera gliding down to its opening pose.
 - The `/demo` page is a dashboard of the surveys. A survey is one outing: the sections filmed on the same
   day (`web/lib/surveys.ts` groups them by the clips' names, so the eight sections are one survey).
-  - Four tiles add every survey up: surveys, sections, crack length, and the share of the surveyed surface
-    that is crack. A survey's surface is the road's surface in the road model (3,128 m², from its point cloud),
-    not its sections' surfaces added up (97.3 m²). Cracks are labelled only in the sections, so the survey's
-    share (0.27%) is the least it can be; a section's own share is over its own surface, as before.
-  - Each survey is one card: a map of its sections, its name and when it was, the sections' pictures, its
-    totals, and the button that opens it. The whole dashboard fits one laptop screen.
+  - Four tiles add every survey up: the share of the checked surface that is crack, the crack length, the
+    sections checked, and the road surveyed. The road surveyed is the road's surface in the road model
+    (3,128 m², from its point cloud); cracks were checked only in the sections (97.3 m²), so the share is over
+    those, not over the whole road (over it, 0.27% would only be a floor).
+  - Each survey is one card: a map of its sections, its name and when it was, the sections' pictures and the
+    button that opens it. The card does not repeat the tiles' figures. The whole dashboard fits one laptop
+    screen.
 - A survey's page (`/demo/2026-11-02`) is where its sections are looked at one by one:
   - a map shows where they are, to scale, with a row of the sections' pictures under it, and beside them
     is the chosen section's record: its coordinates, the share of its surface that is crack, the cracks' length, area
     and mean width, and the button that opens it in the viewer;
-  - a table lists every section's figures and sorts by any column, and four small charts compare the sections,
-    one measure each;
+  - a table lists every section's figures and sorts by any column (it gives each section's damage level only
+    where the levels differ; else it is said once beside the table's title). Under it one line says what the
+    figures are, and how they were measured is behind a disclosure;
   - each section has a damage level (low, medium, high), by the crack-width criteria for concrete pavement in
     the Department of Highways' manual *คู่มือตรวจสอบและประเมินสภาพความเสียหายของผิวทาง* (sections 8.1 to 8.3:
     up to 3 mm, 3 to 6 mm, over 6 mm; `web/lib/severity.ts`). The width is the cracks' opening as the
@@ -252,7 +254,8 @@ therefore approximate:
   metres off as a whole.
 - A survey's map is the road's surface as a point cloud in 3D that can be turned and zoomed, with each section's
   number at its place. `surface_10cm.bin` (3.1 MB) is drawn first, so the map is there at once; the cloud the
-  map is meant to show replaces it when it has arrived: `surface_2cm.bin` on a computer (6.5 million points,
+  map is meant to show is fetched only when the visitor first turns or zooms it, and replaces it when it has
+  arrived: `surface_2cm.bin` on a computer (6.5 million points,
   65 MB) and `surface_3cm.bin` on a touch screen (3.2 million, 32 MB). The deployed site reads
   them from the bucket (`NEXT_PUBLIC_ROAD_BASE_URL` in `web/.env.production`); without that variable they are
   read from `web/public/media/road/`. The point files are not in the repository: put them there to run the 3D

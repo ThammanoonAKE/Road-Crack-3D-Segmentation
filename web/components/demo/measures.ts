@@ -14,9 +14,6 @@ export type MeasureKey = keyof typeof MEASURES;
 /** An area in square metres: whole and grouped from a thousand up ("3,128"), else to one decimal ("97.3"). */
 export const area = (m2: number) => (m2 >= 1000 ? Math.round(m2).toLocaleString("en-US") : m2.toFixed(1));
 
-/** A share as a percentage: two decimals under 1% ("0.27"), else one ("8.6"). */
-export const percentDigits = (percent: number) => (percent < 1 ? 2 : 1);
-
 export const figure = (key: MeasureKey, m: CrackMetrics) => MEASURES[key].of(m).toFixed(MEASURES[key].digits);
 
 /** The top of a chart's scale: a clean number, with a quarter of the largest figure to spare over it, so that the

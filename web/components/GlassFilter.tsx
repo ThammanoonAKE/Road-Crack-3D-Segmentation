@@ -35,7 +35,7 @@ export function Ambient() {
         inset: 0,
         zIndex: -1,
         background:
-          "radial-gradient(120% 80% at 50% 0%, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.55) 100%), url(/media/ambient.webp) center / cover no-repeat, #0b0b0d",
+          "linear-gradient(rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.38)), radial-gradient(120% 80% at 50% 0%, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.6) 100%), url(/media/ambient.webp) center / cover no-repeat, #0b0b0d",
       }}
     />
   );

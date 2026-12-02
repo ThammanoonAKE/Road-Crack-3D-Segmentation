@@ -19,8 +19,7 @@ import {
 import { MANUAL_URL, WIDEST_MM, levelOf } from "@/lib/severity";
 import { hasWebGL2 } from "@/lib/splat-controller";
 import { getSurvey } from "@/lib/surveys";
-import { SectionCharts } from "./SectionCharts";
-import { area, percentDigits } from "./measures";
+import { area } from "./measures";
 import { SectionMap } from "./SectionMap";
 import { SectionTable } from "./SectionTable";
 import { Severity } from "./Severity";
@@ -32,7 +31,8 @@ import styles from "./SurveyApp.module.css";
  *   - One window with the map of the sections and, beside it, the chosen section's record: where it
  *     is, what was measured of its cracks (lib/crack-metrics.json), and the one button that opens it
  *     in the 3D viewer.
- *   - Under it, the sections compared: every figure in a table, and four small charts of them.
+ *   - Under it, every section's figures in one table. Where every section is at the same damage level, that is
+ *     said once over the table instead of in a column of identical marks.
  * The map is the road's point cloud in 3D (RoadMap3D), which the page fetches after it has opened; the flat map
  * (SectionMap) stands there until then, and stays where the 3D one cannot be drawn or the browser saves data.
  * A section is chosen by its number on the map, its picture in the row under the map, its row in the table,
@@ -102,6 +102,11 @@ export function SurveyApp({ id }: { id: string }) {
   };
   const day = d.day(survey.day, survey.month, survey.year);
   const show3d = in3d && !failed;
+  const levels = sections.flatMap((s) => {
+    const m = getMetrics(s.n);
+    return m ? [levelOf(m)] : [];
+  });
+  const oneLevel = levels.length > 0 && levels.every((l) => l === levels[0]) ? levels[0] : null;
 
   return (
     <div className={styles.page}>
@@ -118,34 +123,34 @@ export function SurveyApp({ id }: { id: string }) {
             <h1 className={ui.title}>{d.title(day)}</h1>
           </div>
           <dl className={styles.totals} aria-label={d.totalsLabel}>
-            <div className="lg">
+            <div className="surface">
               <dt>{d.totals.share}</dt>
-              <dd className="mono">
-                <Measure value={(100 * survey.share).toFixed(percentDigits(100 * survey.share))} unit="%" />
+              <dd>
+                <Measure value={(100 * survey.share).toFixed(1)} unit="%" />
               </dd>
             </div>
-            <div className="lg">
+            <div className="surface">
               <dt>{d.totals.length}</dt>
-              <dd className="mono">
+              <dd>
                 <Measure value={survey.length_m.toFixed(1)} unit="m" />
               </dd>
             </div>
-            <div className="lg">
+            <div className="surface">
               <dt>{d.totals.area}</dt>
-              <dd className="mono">
+              <dd>
                 <Measure value={survey.crack_m2.toFixed(2)} unit="m²" />
               </dd>
             </div>
-            <div className="lg">
+            <div className="surface">
               <dt>{d.totals.surface}</dt>
-              <dd className="mono">
+              <dd>
                 <Measure value={area(survey.surface_m2)} unit="m²" />
               </dd>
             </div>
           </dl>
         </header>
 
-        <div className={`${styles.stage} lg`}>
+        <div className={`${styles.stage} surface`}>
           <div className={styles.map}>
             {!(show3d && drawn) && (
               <SectionMap
@@ -248,31 +253,31 @@ export function SurveyApp({ id }: { id: string }) {
                 <>
                   <div className={styles.share}>
                     <span className={styles.shareLabel}>{d.share}</span>
-                    <span className={`${styles.pct} mono`}>{(metrics.crack_share * 100).toFixed(1)}%</span>
+                    <span className={styles.pct}>{(metrics.crack_share * 100).toFixed(1)}%</span>
                   </div>
 
                   <dl className={styles.measures} aria-label={d.measuresLabel(chosen)}>
                     <div>
                       <dt>{d.measures.length}</dt>
-                      <dd className="mono">
+                      <dd>
                         <Measure value={metrics.span_m.toFixed(1)} unit="m" />
                       </dd>
                     </div>
                     <div>
                       <dt>{d.measures.area}</dt>
-                      <dd className="mono">
+                      <dd>
                         <Measure value={metrics.crack_m2.toFixed(2)} unit="m²" />
                       </dd>
                     </div>
                     <div>
                       <dt>{d.measures.width}</dt>
-                      <dd className="mono">
+                      <dd>
                         <Measure value={metrics.opening_mm.toFixed(1)} unit="mm" />
                       </dd>
                     </div>
                     <div>
                       <dt>{d.measures.surface}</dt>
-                      <dd className="mono">
+                      <dd>
                         <Measure value={metrics.surface_m2.toFixed(1)} unit="m²" />
                       </dd>
                     </div>
@@ -322,54 +327,51 @@ export function SurveyApp({ id }: { id: string }) {
           </ol>
         </div>
 
-        <div className={styles.panels}>
-          <section className={`${styles.panel} lg-thick`} aria-labelledby="demo-table">
+        <section className={`${styles.panel} surface`} aria-labelledby="demo-table">
+          <div className={styles.panelHead}>
             <h2 id="demo-table" className={styles.panelTitle}>
               {d.tableTitle}
             </h2>
-            <SectionTable
-              sections={sections}
-              chosen={chosen}
-              pointed={pointed}
-              onChoose={choose}
-              onPoint={setPointed}
-              names={d.columns}
-              nameOf={name}
-              levels={d.levels}
-              openLabel={d.open}
-              sortLabel={d.sortBy}
-            />
-          </section>
-          <section className={`${styles.panel} lg-thick`} aria-labelledby="demo-charts">
-            <div className={styles.panelHead}>
-              <h2 id="demo-charts" className={styles.panelTitle}>
-                {d.chartsTitle}
-              </h2>
-              <p className={styles.key}>{d.chartsNote}</p>
-            </div>
-            <SectionCharts
-              sections={sections}
-              chosen={chosen}
-              pointed={pointed}
-              onChoose={choose}
-              onPoint={setPointed}
-              names={d.charts}
-              nameOf={name}
-            />
-          </section>
-        </div>
+            {oneLevel && (
+              <p className={styles.allAt}>
+                {d.allAt}
+                <Severity level={oneLevel} label={d.levels[oneLevel]} />
+              </p>
+            )}
+          </div>
+          <SectionTable
+            sections={sections}
+            chosen={chosen}
+            pointed={pointed}
+            onChoose={choose}
+            onPoint={setPointed}
+            names={d.columns}
+            nameOf={name}
+            levels={d.levels}
+            showLevel={!oneLevel}
+            openLabel={d.open}
+            sortLabel={d.sortBy}
+          />
+        </section>
 
-        <p className={styles.note}>
-          {d.severityNote(WIDEST_MM.low, WIDEST_MM.medium)}{" "}
-          <a href={MANUAL_URL} target="_blank" rel="noreferrer">
-            {d.manual}
-            <External />
-          </a>
-        </p>
-        <p className={styles.note}>
-          {survey.surface_m2 > survey.checked_m2 && `${d.roadNote(area(survey.surface_m2), area(survey.checked_m2), sections.length)} `}
-          {t.viewer.measureNote} {d.caption}
-        </p>
+        <div className={styles.notes}>
+          <p>{d.notes}</p>
+          <details>
+            <summary>{d.notesMore}</summary>
+            <p>
+              {d.severityNote(WIDEST_MM.low, WIDEST_MM.medium)}{" "}
+              <a href={MANUAL_URL} target="_blank" rel="noreferrer">
+                {d.manual}
+                <External />
+              </a>
+            </p>
+            <p>
+              {survey.surface_m2 > survey.checked_m2 &&
+                `${d.roadNote(area(survey.surface_m2), area(survey.checked_m2), sections.length)} `}
+              {t.viewer.measureNote} {d.caption}
+            </p>
+          </details>
+        </div>
       </div>
     </div>
   );

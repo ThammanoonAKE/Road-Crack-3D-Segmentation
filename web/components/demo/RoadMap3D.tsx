@@ -14,13 +14,14 @@ import styles from "./RoadMap3D.module.css";
  *   - The cloud and the places share one frame (lib/road-map.json: x east, y up, z south, metres): the road was
  *     reconstructed from the walk clips, and every section's clip was registered in it. The cloud is the road's
  *     surface only: what stood on or beside the road is not in it.
- *   - The 10 cm cloud (3.1 MB) is drawn first, so the map is there at once. The cloud the map is meant to show
- *     replaces it when it has arrived: 2 cm on a computer (6.5 million points, 65 MB), 3 cm on a touch screen
- *     (3.2 million, 32 MB). A chip tells how far that download is. The points go to the GPU as they are stored
+ *   - The 10 cm cloud (3.1 MB) is drawn first, and is enough for the opening view of the whole road. The fine
+ *     cloud is fetched only when the visitor first turns or zooms the view, and replaces it when it has arrived:
+ *     2 cm on a computer (6.5 million points, 65 MB), 3 cm on a touch screen (3.2 million, 32 MB). A chip tells
+ *     how far that download is. The points go to the GPU as they are stored
  *     (16-bit fractions of the cloud's box), which halves their memory there.
  *   - A number is a button that chooses its section, as on the flat map (SectionMap) that this stands in for.
  *     The numbers are ordinary buttons laid over the canvas; every frame the scene tells where each one's place
- *     is on screen.
+ *     is on screen, and numbers that would overlap there are moved apart (APART pixels).
  *   - With a mouse, dragging turns the view and the wheel zooms only with Ctrl held, so that the page still
  *     scrolls over the map. On a touch screen the map takes gestures only after *explore* is pressed, for the
  *     same reason. The buttons zoom and bring the opening view back on both.
@@ -34,6 +35,7 @@ const TOUCH = { url: `${ROAD_BASE}/surface_3cm.bin`, cell: 0.03 };
 // near as still holds every section in the frame with CLEAR pixels to spare (more at the bottom, for the buttons).
 const TILT = (38 * Math.PI) / 180;
 const CLEAR = { side: 34, top: 34, bottom: 78 };
+const APART = 30; // pixels: numbers closer than this on screen are moved apart
 const NEAR = 8; // metres: the closest and the farthest the camera goes from what it looks at
 const FAR = 700;
 
@@ -107,18 +109,21 @@ interface RigProps {
   places: readonly { x: number; y: number; z: number }[];
   onReady: (api: Api) => void;
   onTurn: (angle: number) => void;
+  /** Called when the visitor first moves the view: turning, zooming, or a zoom button. */
+  onMoved: () => void;
   /** Where place `index` is on the canvas, in CSS pixels from its top left; `shown` is false behind the camera. */
   onPlace: (index: number, x: number, y: number, shown: boolean) => void;
 }
 
 /** Hands the buttons outside the canvas their way to the camera, and tells every frame which way north is on
  *  screen and where each number's place is. */
-function Rig({ places, onReady, onTurn, onPlace }: RigProps) {
+function Rig({ places, onReady, onTurn, onMoved, onPlace }: RigProps) {
   const controls = useThree((state) => state.controls) as Controls | null;
   const invalidate = useThree((state) => state.invalidate);
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
   const seen = useMemo(() => new THREE.Vector3(), []);
+  const screen = useRef<{ x: number; y: number; shown: boolean }[]>([]); // where the numbers go this frame
   const moved = useRef(false); // the visitor has turned or zoomed the view since it was last fitted
 
   // Put the camera on the opening view for a frame of this size.
@@ -164,10 +169,11 @@ function Rig({ places, onReady, onTurn, onPlace }: RigProps) {
     if (!controls) return;
     const touched = () => {
       moved.current = true;
+      onMoved();
     };
     controls.addEventListener("start", touched);
     return () => controls.removeEventListener("start", touched);
-  }, [controls]);
+  }, [controls, onMoved]);
 
   useEffect(() => {
     if (!controls) return;
@@ -179,18 +185,46 @@ function Rig({ places, onReady, onTurn, onPlace }: RigProps) {
         camera.position.copy(controls.target).add(away);
         controls.update();
         moved.current = true;
+        onMoved();
         invalidate();
       },
       reset: fit,
     });
-  }, [controls, invalidate, onReady, fit]);
+  }, [controls, invalidate, onReady, onMoved, fit]);
 
   useFrame(({ camera, size }) => {
     onTurn(controls ? controls.getAzimuthalAngle() : 0);
+    if (screen.current.length !== places.length) screen.current = places.map(() => ({ x: 0, y: 0, shown: false }));
+    const spots = screen.current;
     places.forEach((place, index) => {
       seen.set(place.x, place.y, place.z).project(camera);
-      onPlace(index, (seen.x * 0.5 + 0.5) * size.width, (0.5 - seen.y * 0.5) * size.height, seen.z > -1 && seen.z < 1);
+      const spot = spots[index];
+      spot.x = (seen.x * 0.5 + 0.5) * size.width;
+      spot.y = (0.5 - seen.y * 0.5) * size.height;
+      spot.shown = seen.z > -1 && seen.z < 1;
     });
+    // numbers that would overlap are pushed apart, a little at a time, along the line between them; two on one
+    // spot part sideways
+    for (let round = 0; round < 12; round++) {
+      for (let a = 0; a < spots.length; a++) {
+        for (let b = a + 1; b < spots.length; b++) {
+          let dx = spots[b].x - spots[a].x, dy = spots[b].y - spots[a].y;
+          let gap = Math.hypot(dx, dy);
+          if (gap >= APART) continue;
+          if (gap < 0.5) {
+            dx = 1;
+            dy = 0;
+            gap = 1;
+          }
+          const push = (APART - gap) / 2;
+          spots[a].x -= (dx / gap) * push;
+          spots[a].y -= (dy / gap) * push;
+          spots[b].x += (dx / gap) * push;
+          spots[b].y += (dy / gap) * push;
+        }
+      }
+    }
+    spots.forEach((spot, index) => onPlace(index, spot.x, spot.y, spot.shown));
   });
   return null;
 }
@@ -228,7 +262,7 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
   const numbers = useRef<(HTMLLIElement | null)[]>([]);
   const api = useRef<Api | null>(null);
 
-  // the 10 cm cloud first; then the one this device is meant to show
+  // the 10 cm cloud first, for the opening view of the whole road
   useEffect(() => {
     let live = true;
     packedPoints(FIRST.url).then(
@@ -236,19 +270,6 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
         if (!live) return;
         setCloud({ points, cell: FIRST.cell });
         onReady();
-        const full = window.matchMedia("(pointer: coarse)").matches ? TOUCH : COMPUTER;
-        let told = -1;
-        packedPoints(full.url, (share) => {
-          const percent = Math.floor(share * 100);
-          if (live && percent !== told) setArriving((told = percent));
-        }).then(
-          (fine) => {
-            if (!live) return;
-            setCloud({ points: fine, cell: full.cell });
-            setArriving(null);
-          },
-          () => live && setArriving(null), // the 10 cm cloud stays
-        );
       },
       () => live && onError(),
     );
@@ -256,6 +277,30 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
       live = false;
     };
   }, [onReady, onError]);
+
+  // the fine cloud this device is meant to show, once the visitor moves the view to look closer
+  const [wanted, setWanted] = useState(false);
+  const onMoved = useCallback(() => setWanted(true), []);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    const full = window.matchMedia("(pointer: coarse)").matches ? TOUCH : COMPUTER;
+    let told = -1;
+    packedPoints(full.url, (share) => {
+      const percent = Math.floor(share * 100);
+      if (live && percent !== told) setArriving((told = percent));
+    }).then(
+      (fine) => {
+        if (!live) return;
+        setCloud({ points: fine, cell: full.cell });
+        setArriving(null);
+      },
+      () => live && setArriving(null), // the 10 cm cloud stays
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
 
   // Over the map the wheel scrolls the page; with Ctrl held it reaches the controls and zooms.
   useEffect(() => {
@@ -332,7 +377,7 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
           maxDistance={FAR}
           maxPolarAngle={Math.PI * 0.46}
         />
-        <Rig places={spots} onReady={ready} onTurn={turn} onPlace={place} />
+        <Rig places={spots} onReady={ready} onTurn={turn} onMoved={onMoved} onPlace={place} />
       </Canvas>
 
       {/* the numbers: each is moved to its section's place on screen every frame, and hidden until the first */}
@@ -375,7 +420,15 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
 
       <div className={`${styles.tools} lg-clear`}>
         {coarse && (
-          <button type="button" className={styles.explore} aria-pressed={exploring} onClick={() => setExploring(!exploring)}>
+          <button
+            type="button"
+            className={styles.explore}
+            aria-pressed={exploring}
+            onClick={() => {
+              setExploring(!exploring);
+              setWanted(true);
+            }}
+          >
             {exploring ? words.done : words.explore}
           </button>
         )}

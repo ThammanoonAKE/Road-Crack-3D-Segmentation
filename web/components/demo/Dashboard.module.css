@@ -43,7 +43,9 @@
   margin: 0;
 }
 
+/* a display figure: the sans face, with figures of one width so that a count does not shiver */
 .figure {
+  font-variant-numeric: tabular-nums;
   font-size: clamp(30px, 3vw, 40px);
   font-weight: 600;
   line-height: 1.05;
@@ -59,8 +61,7 @@
 }
 
 /* the share of the surface that is crack is a figure of cracks: it is red, here and on the card */
-.cracked .figure,
-.cracked dd {
+.cracked .figure {
   color: var(--red);
 }
 
@@ -221,7 +222,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 12px;
-  background: #0b0b0d;
+  background: var(--media-bg);
 }
 
 .strip img {
@@ -242,40 +243,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--s-3) var(--s-5);
-}
-
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2) var(--s-6);
-  margin: 0;
-}
-
-.stats > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stats dt {
-  font-size: var(--t-caption);
-  color: var(--label-2);
-  white-space: nowrap;
-}
-
-.stats dd {
-  margin: 0;
-  font-size: var(--t-title3);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.stats small {
-  font-size: 0.65em;
-  font-weight: 500;
-  color: var(--label-2);
 }
 
 .open {

@@ -81,6 +81,7 @@
 
 .totals dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-title2);
   font-weight: 600;
   line-height: 1.15;
@@ -94,7 +95,7 @@
 
 .totals small,
 .measures small {
-  font-size: 0.7em;
+  font-size: 0.75em;
   font-weight: 500;
   color: var(--label-2);
 }
@@ -123,7 +124,7 @@
   overflow: hidden;
   border-radius: calc(var(--r-xl) - 8px);
   corner-shape: squircle;
-  background: #0b0b0d;
+  background: var(--media-bg);
 }
 
 .map > .layer {
@@ -147,7 +148,7 @@
   overflow: hidden;
   border-radius: calc(var(--r-xl) - 8px);
   corner-shape: squircle;
-  background: #0b0b0d;
+  background: var(--media-bg);
 }
 
 .picture {
@@ -328,16 +329,15 @@
   color: var(--label-2);
 }
 
-/* what was measured of the section's cracks: four figures in a row */
+/* what was measured of the section's cracks: four figures in a row, under a hairline (not a box in a box) */
 .measures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, auto));
   justify-content: space-between;
   gap: var(--s-2);
   margin: 0;
-  padding: var(--s-3);
-  border-radius: var(--r-md);
-  background: rgb(255 255 255 / 0.05);
+  padding: var(--s-3) 0 0;
+  border-top: 0.5px solid var(--separator);
 }
 
 .measures > div {
@@ -355,6 +355,7 @@
 
 .measures dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-body);
   font-weight: 600;
   white-space: nowrap;
@@ -401,7 +402,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 14px;
-  background: #0b0b0d;
+  background: var(--media-bg);
   color: var(--label);
   cursor: pointer;
   filter: brightness(0.72);
@@ -446,56 +447,39 @@
   outline-offset: 2px;
 }
 
-/* ---------- the panels under the window: the table, and the charts ---------- */
-
-.panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  gap: var(--s-4);
-  margin-top: var(--s-4);
-}
+/* ---------- the table under the window ---------- */
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
   min-width: 0;
-  padding: var(--s-4) var(--s-4) var(--s-4);
+  margin-top: var(--s-4);
+  padding: var(--s-4);
   border-radius: var(--r-xl) !important;
 }
 
 .panelHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0 var(--s-3);
+  gap: var(--s-2) var(--s-4);
+  padding: 0 var(--s-2);
 }
 
 .panelTitle {
-  padding: 0 var(--s-2);
   font-size: var(--t-title3);
 }
 
-.panelHead .panelTitle {
-  padding: 0;
-}
-
-/* what the red column is: a red mark beside the words */
-.key {
+/* every section at one damage level: said once, here, instead of in a column */
+.allAt {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: var(--t-caption);
+  gap: var(--s-2);
+  font-size: var(--t-footnote);
   color: var(--label-2);
-}
-
-.key::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--red);
 }
 
 .arrows button:focus-visible,
@@ -504,27 +488,69 @@
   outline-offset: 2px;
 }
 
-.note + .note {
-  margin-top: var(--s-2);
+/* how it was measured: one line, and the rest behind a disclosure */
+.notes {
+  display: grid;
+  gap: var(--s-1);
+  max-width: 820px;
+  margin-top: var(--s-4);
+  padding: 0 var(--s-3);
+  font-size: var(--t-footnote);
+  color: var(--label-2);
 }
 
-.note a {
+.notes summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--label);
+  cursor: pointer;
+  list-style: none;
+}
+
+.notes summary::-webkit-details-marker {
+  display: none;
+}
+
+/* a chevron that turns when the notes are open */
+.notes summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--dur) var(--spring);
+}
+
+.notes details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.notes summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.notes details p {
+  margin-bottom: var(--s-2);
+}
+
+.notes a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--label);
 }
 
-.note a svg {
+.notes a svg {
   width: 12px;
   height: 12px;
-}
-
-.note {
-  margin-top: var(--s-4);
-  padding: 0 var(--s-3);
-  font-size: var(--t-caption);
-  color: var(--label-2);
 }
 
 /* ---------- a wide but short screen: the record is packed closer, which leaves its picture more height ---------- */
@@ -607,17 +633,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .panels {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .panel {
     padding: var(--s-4) var(--s-2);
-  }
-
-  .panelHead,
-  .panel > :global(div):last-child {
-    padding: 0 var(--s-2);
   }
 }
 

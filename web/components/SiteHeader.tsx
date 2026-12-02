@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Cube, Mark } from "./Icons";
 import { useLang } from "./LangProvider";
@@ -10,6 +11,7 @@ import styles from "./SiteHeader.module.css";
 export function SiteHeader() {
   const { t } = useLang();
   const [scrolled, setScrolled] = useState(false);
+  const here = usePathname();
 
   // The bar tightens once the page scrolls, as iOS bars do.
   useEffect(() => {
@@ -36,7 +38,7 @@ export function SiteHeader() {
         </nav>
         <LangSwitch className={styles.lang} />
         {/* the eight sections, and from there the 3D viewer */}
-        <Link href="/demo" className={styles.cta}>
+        <Link href="/demo" className={styles.cta} aria-current={here?.startsWith("/demo") ? "page" : undefined}>
           <Cube />
           <span>{t.nav.demo}</span>
         </Link>

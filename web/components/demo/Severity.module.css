@@ -1,6 +1,6 @@
 /* a damage level: three bars, as many filled as the level is high, and its name */
 .mark {
-  --tone: #0a84ff;
+  --tone: var(--level-low);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -18,7 +18,7 @@
 /* low is blue, medium orange, high the cracks' red: three colours that part from the road's grey and from
    one another, also for eyes that do not tell red from green */
 .mark[data-level="medium"] {
-  --tone: #ff9f0a;
+  --tone: var(--level-medium);
 }
 
 .mark[data-level="high"] {

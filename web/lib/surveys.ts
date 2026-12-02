@@ -23,8 +23,8 @@ export interface Survey {
   crack_m2: number;
   /** Its sections' crack spans (each from end to end) added up. */
   length_m: number;
-  /** Crack area over surface_m2. Cracks are labelled only in the sections, so over a whole road this is the
-   *  least it can be: the road between the sections was not checked. */
+  /** Crack area over checked_m2: the share of the surface that was checked which is crack. (Over the whole road
+   *  it would be a floor, not a figure: the road between the sections was not checked.) */
   share: number;
 }
 
@@ -59,7 +59,7 @@ function build(): Survey[] {
         checked_m2,
         crack_m2,
         length_m: sum((m) => m.span_m),
-        share: surface_m2 ? crack_m2 / surface_m2 : 0,
+        share: checked_m2 ? crack_m2 / checked_m2 : 0,
       };
     })
     .sort((a, b) => (a.id < b.id ? 1 : -1)); // the latest first

@@ -6,7 +6,7 @@
   position: relative;
   container-type: size;
   overflow: hidden;
-  background: #0b0b0d;
+  background: var(--media-bg);
 }
 
 .field {
@@ -115,7 +115,7 @@ button.pin {
 .plot[data-picture="true"] .dot {
   width: 24px;
   height: 24px;
-  font-size: 11px;
+  font-size: var(--t-caption);
 }
 
 .dot {

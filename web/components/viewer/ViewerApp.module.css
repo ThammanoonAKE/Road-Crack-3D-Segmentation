@@ -269,7 +269,7 @@
 .swatch[data-levels="true"],
 .toolSwatch[data-levels="true"] {
   border: 0;
-  background: linear-gradient(90deg, #0a84ff 0 33%, #ff9f0a 33% 67%, var(--red) 67%);
+  background: linear-gradient(90deg, var(--level-low) 0 33%, var(--level-medium) 33% 67%, var(--level-high) 67%);
 }
 
 /* what the three colours mean: each level's name and its range of widths */
@@ -286,13 +286,13 @@
 }
 
 .legend li {
-  --tone: #0a84ff;
+  --tone: var(--level-low);
   display: grid;
   gap: 1px;
 }
 
 .legend li[data-level="medium"] {
-  --tone: #ff9f0a;
+  --tone: var(--level-medium);
 }
 
 .legend li[data-level="high"] {

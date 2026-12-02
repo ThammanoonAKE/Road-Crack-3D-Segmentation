@@ -47,7 +47,7 @@ export function ModelSection() {
           {m.metrics.map((x, i) => (
             <div key={x.value} className="lg" data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
               <dt>{x.label}</dt>
-              <dd className="mono">{x.value}</dd>
+              <dd>{x.value}</dd>
             </div>
           ))}
         </dl>

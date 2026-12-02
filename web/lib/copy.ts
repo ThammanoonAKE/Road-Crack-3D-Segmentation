@@ -30,25 +30,23 @@ const th = {
     { value: "42–47 ms", label: "ความหน่วงของภาพซ้อน ในการจำลองกล้อง 30 fps" },
   ],
   dashboard: {
-    kicker: "Demo",
     title: "แดชบอร์ดสำรวจรอยแตก",
     lead: "เลือกการสำรวจเพื่อดูผลการวัดและแบบจำลอง 3 มิติของแต่ละหลุม",
     tilesLabel: "ผลรวมของทุกการสำรวจ",
     tiles: {
-      surveys: "การสำรวจ",
-      sections: "หลุมที่สำรวจ",
+      share: "รอยแตกในพื้นผิวที่ตรวจ",
       length: "ความยาวรอยแตกรวม",
-      share: "พื้นผิวที่เป็นรอยแตก",
+      sections: "หลุมที่ตรวจ",
+      road: "ถนนที่สำรวจ",
     },
-    latest: (day: string) => `ล่าสุด ${day}`,
+    ofChecked: (crack: string, checked: string) => `${crack} m² จาก ${checked} m² ที่ตรวจ`,
     labelled: (done: number, all: number) => `ระบุรอยแตกแล้ว ${done}/${all} หลุม`,
     most: (section: string, metres: string) => `ยาวที่สุด ${section} · ${metres} m`,
-    ofSurface: (crack: string, surface: string) => `${crack} m² จากผิวถนน ${surface} m²`,
+    surveys: (count: number, day: string) => `${count} การสำรวจ · ล่าสุด ${day}`,
     listTitle: "การสำรวจทั้งหมด",
     surveyName: (day: string) => `การสำรวจ ${day}`,
     surveyMeta: (from: string, to: string, sections: number) => `${from}–${to} น. · ${sections} หลุม`,
     mapLabel: "ตำแหน่งของหลุมในการสำรวจนี้",
-    stats: { share: "พื้นผิวที่เป็นรอยแตก", length: "ความยาวรอยแตก", area: "พื้นที่รอยแตก" },
     open: (sections: number) => `ดูรายละเอียด ${sections} หลุม`,
   },
   demo: {
@@ -65,14 +63,12 @@ const th = {
     totals: {
       length: "ความยาวรอยแตกรวม",
       area: "พื้นที่รอยแตกรวม",
-      surface: "พื้นผิวที่สำรวจ",
-      share: "พื้นผิวที่เป็นรอยแตก",
+      surface: "ถนนที่สำรวจ",
+      share: "รอยแตกในพื้นผิวที่ตรวจ",
     },
     day: (day: number, month: number, year: number) =>
       `${day} ${["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."][month - 1]} ${year + 543}`,
-    chartsTitle: "เปรียบเทียบระหว่างหลุม",
-    chartsNote: "แท่งสีแดงคือหลุมที่เลือก",
-    charts: { share: "พื้นผิวที่เป็นรอยแตก", length: "ความยาวรอยแตก", area: "พื้นที่รอยแตก", width: "ความกว้างช่องเปิด" },
+    allAt: "ทุกหลุมอยู่ระดับความเสียหาย",
     tableTitle: "ผลการวัดรายหลุม",
     columns: {
       section: "หลุม",
@@ -108,7 +104,9 @@ const th = {
       "ตำแหน่งของหลุมมาจากแบบจำลองถนนที่สร้างจากคลิปเดินถนน โดยจับคู่ภาพจากคลิปของแต่ละหลุมเข้ากับแบบจำลองนั้น ไม่ได้ใช้ GPS ของโทรศัพท์วางหมุด " +
       "ตำแหน่งระหว่างหลุมจึงคลาดเคลื่อนระดับเซนติเมตร ส่วนละติจูดและลองจิจูดอาจคลาดได้หลายเมตรทั้งแผนที่",
     roadNote: (road: string, checked: string, sections: number) =>
-      `พื้นผิวที่สำรวจ ${road} m² คือผิวถนนทั้งหมดใน point cloud ของถนนที่เดินสำรวจ รอยแตกถูกระบุเฉพาะใน ${sections} หลุม (${checked} m²) สัดส่วนพื้นผิวที่เป็นรอยแตกของทั้งการสำรวจจึงเป็นค่าต่ำสุด เพราะถนนส่วนที่เหลือยังไม่ได้ตรวจ`,
+      `ถนนที่สำรวจ ${road} m² คือผิวถนนทั้งหมดใน point cloud ของถนนที่เดินสำรวจ รอยแตกถูกตรวจเฉพาะใน ${sections} หลุม (${checked} m²) สัดส่วนรอยแตกจึงคิดจากพื้นผิวที่ตรวจ ไม่ใช่ถนนทั้งหมด`,
+    notes: "ค่าประมาณจากแบบจำลอง 3 มิติ ระดับความเสียหายใช้เกณฑ์ความกว้างรอยแตกของกรมทางหลวง",
+    notesMore: "วิธีวัดและข้อจำกัด",
     map3d: {
       hint: "ลากเพื่อหมุน · Ctrl + ล้อเมาส์เพื่อซูม",
       explore: "สำรวจแผนที่",
@@ -324,25 +322,23 @@ const en: Copy = {
     { value: "42–47 ms", label: "overlay latency in a 30 fps camera simulation" },
   ],
   dashboard: {
-    kicker: "Demo",
     title: "Crack survey dashboard",
     lead: "Choose a survey to see each section's measurements and its 3D reconstruction.",
     tilesLabel: "Every survey together",
     tiles: {
-      surveys: "Surveys",
-      sections: "Sections surveyed",
+      share: "Crack, of the checked surface",
       length: "Total crack length",
-      share: "Cracked surface",
+      sections: "Sections checked",
+      road: "Road surveyed",
     },
-    latest: (day: string) => `Latest ${day}`,
+    ofChecked: (crack: string, checked: string) => `${crack} m² of ${checked} m² checked`,
     labelled: (done: number, all: number) => `Cracks labelled on ${done} of ${all}`,
     most: (section: string, metres: string) => `Longest in ${section.toLowerCase()} · ${metres} m`,
-    ofSurface: (crack: string, surface: string) => `${crack} m² of ${surface} m² of road`,
+    surveys: (count: number, day: string) => `${count} ${count === 1 ? "survey" : "surveys"} · latest ${day}`,
     listTitle: "All surveys",
     surveyName: (day: string) => `Survey of ${day}`,
     surveyMeta: (from: string, to: string, sections: number) => `${from}–${to} · ${sections} sections`,
     mapLabel: "Where this survey's sections are",
-    stats: { share: "Cracked surface", length: "Crack length", area: "Crack area" },
     open: (sections: number) => `View the ${sections} sections`,
   },
   demo: {
@@ -359,14 +355,12 @@ const en: Copy = {
     totals: {
       length: "Total crack length",
       area: "Total crack area",
-      surface: "Surveyed surface",
-      share: "Cracked surface",
+      surface: "Road surveyed",
+      share: "Crack, of the checked surface",
     },
     day: (day: number, month: number, year: number) =>
       `${day} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${year}`,
-    chartsTitle: "Sections compared",
-    chartsNote: "The red column is the chosen section.",
-    charts: { share: "Cracked surface", length: "Crack length", area: "Crack area", width: "Opening width" },
+    allAt: "Every section is at damage level",
     tableTitle: "Measurements by section",
     columns: {
       section: "Section",
@@ -402,7 +396,9 @@ const en: Copy = {
       "The sections' places come from a model of the road built from the walk clips, in which frames of each section's clip were registered; no phone GPS fix places a section. " +
       "They are good to centimetres relative to one another, while latitude and longitude can be several metres off for the map as a whole.",
     roadNote: (road: string, checked: string, sections: number) =>
-      `The surveyed surface, ${road} m², is the whole road surface in the point cloud of the road that was walked. Cracks were labelled only in the ${sections} sections (${checked} m²), so the cracked share of the whole survey is the least it can be: the rest of the road was not checked.`,
+      `The road surveyed, ${road} m², is the whole road surface in the point cloud of the road that was walked. Cracks were checked only in the ${sections} sections (${checked} m²), so the cracked share is over the checked surface, not the whole road.`,
+    notes: "Estimates from the 3D reconstructions. Damage levels use the Department of Highways' crack-width criteria.",
+    notesMore: "How it is measured, and its limits",
     map3d: {
       hint: "Drag to turn · Ctrl + scroll to zoom",
       explore: "Explore the map",

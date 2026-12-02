@@ -46,6 +46,7 @@
 }
 
 .table thead small {
+  font-size: 1em; /* a unit is as large as its column's name */
   font-weight: 400;
 }
 
@@ -53,10 +54,21 @@
   flex-direction: row-reverse;
 }
 
-/* the column the table is sorted by: an arrow, up for smallest first */
+/* the column the table is sorted by: a chevron, up for smallest first */
 .arrow {
-  width: 9px;
-  font-size: 8px;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.arrow[data-on="true"] {
+  visibility: visible;
 }
 
 .arrow[data-down="true"] {
@@ -109,7 +121,7 @@
   height: 33px;
   overflow: hidden;
   border-radius: 8px;
-  background: #0b0b0d;
+  background: var(--media-bg);
 }
 
 .thumb img {

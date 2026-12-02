@@ -21,6 +21,12 @@
   --red-fill: #d9302a; /* button fill: white text on it is 4.77:1 */
   --red-fill-pressed: #b8241d;
   --green: #30d158;
+  /* damage levels (lib/severity.ts): low blue, medium orange, high the cracks' red */
+  --level-low: #0a84ff;
+  --level-medium: #ff9f0a;
+  --level-high: var(--red);
+  /* behind a photograph or a 3D scene while it loads */
+  --media-bg: #0b0b0d;
   --focus: #ff6961;
 
   /* glass materials: tint, blur, saturation */
@@ -219,6 +225,21 @@ kbd {
   border-radius: var(--r-lg);
   corner-shape: squircle;
   box-shadow: var(--glass-inner), var(--glass-shadow);
+}
+
+/* A flat panel: for page-level panels that sit on the page, not over a photograph or a 3D scene. No blur, no
+   rim: glass is kept for what floats over content (the navigation bar, controls on imagery, the hero card). */
+.surface {
+  position: relative;
+  border-radius: var(--r-lg);
+  background: rgb(28 28 30 / 0.78);
+  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    background: var(--bg-elevated);
+  }
 }
 
 .lg {

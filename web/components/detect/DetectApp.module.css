@@ -35,7 +35,7 @@
   aspect-ratio: var(--aspect);
   border-radius: calc(var(--r-xl) - 8px);
   corner-shape: squircle;
-  background: #0b0b0d;
+  background: var(--media-bg);
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 

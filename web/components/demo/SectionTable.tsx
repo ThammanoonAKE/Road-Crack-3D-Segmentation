@@ -11,9 +11,9 @@ import { Severity } from "./Severity";
 import styles from "./SectionTable.module.css";
 
 /**
- * The measurements of every section of a survey in one table: the figures the charts draw, and the way to read them without the
- * charts, with each section's damage level (lib/severity.ts). A column's heading sorts by it (again to reverse); a row chooses its section, and the arrow at its
- * end opens the section in the viewer.
+ * The measurements of every section of a survey in one table, with each section's damage level (lib/severity.ts)
+ * where the levels differ. A column's heading sorts by it (again to reverse); a row chooses its section, and the
+ * arrow at its end opens the section in the viewer.
  */
 
 const COLUMNS: MeasureKey[] = ["length", "area", "width", "surface", "share"];
@@ -30,11 +30,13 @@ interface Props {
   nameOf: (n: number) => string;
   /** The damage levels' names. */
   levels: Record<Level, string>;
+  /** Whether to give each row its damage level (not where every section is at the same one). */
+  showLevel: boolean;
   openLabel: (n: number) => string;
   sortLabel: (column: string) => string;
 }
 
-export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, names, nameOf, levels, openLabel, sortLabel }: Props) {
+export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, names, nameOf, levels, showLevel, openLabel, sortLabel }: Props) {
   const [sort, setSort] = useState<{ key: Key; down: boolean }>({ key: "section", down: false });
 
   const rows = sections.flatMap((s) => {
@@ -64,9 +66,9 @@ export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, nam
           {names[key]}
           {unit && <small className="mono"> {unit}</small>}
         </span>
-        <span className={styles.arrow} data-down={sort.down} aria-hidden>
-          {sort.key === key ? "▲" : ""}
-        </span>
+        <svg className={styles.arrow} data-down={sort.down} data-on={sort.key === key} viewBox="0 0 10 10" aria-hidden>
+          <path d="M2 6.5 5 3.5l3 3" />
+        </svg>
       </button>
     </th>
   );
@@ -77,7 +79,7 @@ export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, nam
         <thead>
           <tr>
             {heading("section")}
-            {heading("severity")}
+            {showLevel && heading("severity")}
             {COLUMNS.map((key) => heading(key, MEASURES[key].unit))}
             <th className={styles.go} />
           </tr>
@@ -100,9 +102,11 @@ export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, nam
                   {nameOf(r.n)}
                 </button>
               </th>
-              <td className={styles.severity}>
-                <Severity level={r.level} label={levels[r.level]} />
-              </td>
+              {showLevel && (
+                <td className={styles.severity}>
+                  <Severity level={r.level} label={levels[r.level]} />
+                </td>
+              )}
               {COLUMNS.map((key) => (
                 <td key={key} className={`${styles[key] ?? ""} ${styles.number} mono`}>
                   {figure(key, r.metrics)}
