@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type RevealMode = "photo" | "trace" | "highlight";
 export interface MaskData {
@@ -63,6 +63,7 @@ void main() {
 }
 `;
 
+const RESTORE_MS = 1500; // a lost WebGL context not given back by then is given up, and the canvas made anew
 const SPEED = 0.5; // how fast the front travels, in corner distances per second (the hero's speed)
 const SWEEP = 2.4; // seconds for the scan line to cross the photo
 
@@ -118,6 +119,22 @@ function build(canvas: HTMLCanvasElement): Scene | null {
 }
 
 const isData = (mask: Picture | MaskData): mask is MaskData => "data" in mask;
+
+/** Load the photo and the mask into a scene's textures. */
+function upload(sc: Scene, photo: Picture | null, mask: Picture | MaskData | null) {
+  const { gl } = sc;
+  if (photo) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sc.photo);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, photo);
+  }
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, sc.mask);
+  if (!mask) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+  else if (isData(mask)) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, mask.width, mask.height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, mask.data);
+  } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, mask);
+}
 
 /** Without WebGL: the photo with its cracks painted red, once. */
 function paint(canvas: HTMLCanvasElement, photo: Picture | null, mask: Picture | MaskData | null, mode: RevealMode) {
@@ -182,6 +199,10 @@ export function CrackReveal({ photo, mask, scanning = false, mode = "trace", run
     last: 0,
   });
   const kick = useRef(() => {});
+  // The browser takes WebGL contexts back when too many are open (other tabs, other canvases); a lost one draws
+  // white. If it is not given back soon, the canvas is made anew under a new key: a fresh one asks for WebGL
+  // again, and paints on a 2D canvas if it gets none.
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     const el = canvas.current;
@@ -190,6 +211,7 @@ export function CrackReveal({ photo, mask, scanning = false, mode = "trace", run
     still.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scene.current = build(el);
     flat.current = !scene.current;
+    if (scene.current) upload(scene.current, s.photo, s.mask);
 
     const draw = (now: number) => {
       const dt = Math.min((now - s.last) / 1000, 0.1);
@@ -247,6 +269,22 @@ export function CrackReveal({ photo, mask, scanning = false, mode = "trace", run
     };
     const resized = new ResizeObserver(fit);
     resized.observe(el);
+    let giveUp = 0;
+    const lost = (e: Event) => {
+      e.preventDefault(); // so that the browser may give the context back
+      scene.current = null;
+      cancelAnimationFrame(s.frame);
+      s.frame = 0;
+      giveUp = window.setTimeout(() => setGeneration((g) => g + 1), RESTORE_MS);
+    };
+    const restored = () => {
+      window.clearTimeout(giveUp);
+      scene.current = build(el);
+      if (scene.current) upload(scene.current, s.photo, s.mask);
+      kick.current();
+    };
+    el.addEventListener("webglcontextlost", lost);
+    el.addEventListener("webglcontextrestored", restored);
     const seen = new IntersectionObserver(([entry]) => {
       const entered = entry.isIntersecting && !s.visible;
       s.visible = entry.isIntersecting;
@@ -255,39 +293,28 @@ export function CrackReveal({ photo, mask, scanning = false, mode = "trace", run
     });
     seen.observe(el);
     return () => {
+      window.clearTimeout(giveUp);
+      el.removeEventListener("webglcontextlost", lost);
+      el.removeEventListener("webglcontextrestored", restored);
       resized.disconnect();
       seen.disconnect();
       cancelAnimationFrame(s.frame);
       s.frame = 0;
       scene.current = null; // the context goes with the canvas; a remount of the same canvas builds on it again
     };
-  }, [replayInView]);
+  }, [replayInView, generation]);
 
   useEffect(() => {
     const s = state.current;
     s.photo = photo;
-    const sc = scene.current;
-    if (sc && photo) {
-      sc.gl.activeTexture(sc.gl.TEXTURE0);
-      sc.gl.bindTexture(sc.gl.TEXTURE_2D, sc.photo);
-      sc.gl.texImage2D(sc.gl.TEXTURE_2D, 0, sc.gl.RGB, sc.gl.RGB, sc.gl.UNSIGNED_BYTE, photo);
-    }
+    if (scene.current) upload(scene.current, s.photo, s.mask);
     kick.current();
   }, [photo]);
 
   useEffect(() => {
     const s = state.current;
     s.mask = mask;
-    const sc = scene.current;
-    if (sc) {
-      const { gl } = sc;
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, sc.mask);
-      if (!mask) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
-      else if (isData(mask)) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, mask.width, mask.height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, mask.data);
-      } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, mask);
-    }
+    if (scene.current) upload(scene.current, s.photo, s.mask);
     kick.current();
   }, [mask]);
 
@@ -304,5 +331,5 @@ export function CrackReveal({ photo, mask, scanning = false, mode = "trace", run
     kick.current();
   }, [scanning]);
 
-  return <canvas ref={canvas} className={className} role="img" aria-label={label} />;
+  return <canvas key={generation} ref={canvas} className={className} role="img" aria-label={label} />;
 }
