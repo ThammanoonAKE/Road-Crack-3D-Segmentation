@@ -12,7 +12,12 @@ export interface CrackMetrics {
   surface_m2: number;
   crack_m2: number;
   crack_share: number;
+  /** Every branch of the cracks' centre lines added up. Not shown: the site gives span_m as the cracks' length. */
   length_m: number;
+  /** The cracks' span: the straight distance between the two points of the labelled cracks farthest apart. */
+  span_m: number;
+  /** The cracks' extent across the line of that span. */
+  across_m: number;
   /** Mean width of the labelled band (crack area / crack length), wider than the crack's opening. */
   width_mm: number;
   /** The median width of the cracks' dark core, measured every centimetre along them: their opening as the

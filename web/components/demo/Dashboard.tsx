@@ -9,6 +9,7 @@ import { getMetrics, pad2 } from "@/lib/sections";
 import { SURVEYS, type Survey } from "@/lib/surveys";
 import { CountUp } from "./CountUp";
 import { SectionMap } from "./SectionMap";
+import { area, percentDigits } from "./measures";
 import styles from "./Dashboard.module.css";
 
 /**
@@ -22,14 +23,15 @@ const TOTAL = {
   sections: SURVEYS.reduce((sum, s) => sum + s.sections.length, 0),
   measured: SURVEYS.reduce((sum, s) => sum + s.measured, 0),
   surface_m2: SURVEYS.reduce((sum, s) => sum + s.surface_m2, 0),
+  checked_m2: SURVEYS.reduce((sum, s) => sum + s.checked_m2, 0),
   crack_m2: SURVEYS.reduce((sum, s) => sum + s.crack_m2, 0),
   length_m: SURVEYS.reduce((sum, s) => sum + s.length_m, 0),
 };
-/** The section with the most crack length, of every survey's. */
+/** The section whose cracks span the farthest, of every survey's. */
 const LONGEST = SURVEYS.flatMap((s) => s.sections)
   .flatMap((section) => {
     const metrics = getMetrics(section.n);
-    return metrics ? [{ n: section.n, length_m: metrics.length_m }] : [];
+    return metrics ? [{ n: section.n, length_m: metrics.span_m }] : [];
   })
   .sort((a, b) => b.length_m - a.length_m)[0];
 
@@ -90,11 +92,11 @@ export function Dashboard() {
             <dt>{d.tiles.share}</dt>
             <dd>
               <span className={`${styles.figure} mono`}>
-                <CountUp value={share} digits={1} />
+                <CountUp value={share} digits={percentDigits(share)} />
                 <small> %</small>
               </span>
               <span className={styles.under}>
-                {d.ofSurface(TOTAL.crack_m2.toFixed(2), TOTAL.surface_m2.toFixed(1))}
+                {d.ofSurface(TOTAL.crack_m2.toFixed(2), area(TOTAL.surface_m2))}
               </span>
             </dd>
           </div>
@@ -159,7 +161,7 @@ function SurveyCard({ survey }: { survey: Survey }) {
             <div className={styles.cracked}>
               <dt>{d.stats.share}</dt>
               <dd className="mono">
-                {(100 * survey.share).toFixed(1)}
+                {(100 * survey.share).toFixed(percentDigits(100 * survey.share))}
                 <small> %</small>
               </dd>
             </div>

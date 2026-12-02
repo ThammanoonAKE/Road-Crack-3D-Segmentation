@@ -16,10 +16,11 @@ import {
   megabytes,
   pad2,
 } from "@/lib/sections";
-import { LEVELS, MANUAL_URL, WIDEST_MM, levelOf } from "@/lib/severity";
+import { MANUAL_URL, WIDEST_MM, levelOf } from "@/lib/severity";
 import { hasWebGL2 } from "@/lib/splat-controller";
 import { getSurvey } from "@/lib/surveys";
 import { SectionCharts } from "./SectionCharts";
+import { area, percentDigits } from "./measures";
 import { SectionMap } from "./SectionMap";
 import { SectionTable } from "./SectionTable";
 import { Severity } from "./Severity";
@@ -120,7 +121,7 @@ export function SurveyApp({ id }: { id: string }) {
             <div className="lg">
               <dt>{d.totals.share}</dt>
               <dd className="mono">
-                <Measure value={(100 * survey.share).toFixed(1)} unit="%" />
+                <Measure value={(100 * survey.share).toFixed(percentDigits(100 * survey.share))} unit="%" />
               </dd>
             </div>
             <div className="lg">
@@ -138,7 +139,7 @@ export function SurveyApp({ id }: { id: string }) {
             <div className="lg">
               <dt>{d.totals.surface}</dt>
               <dd className="mono">
-                <Measure value={survey.surface_m2.toFixed(1)} unit="m²" />
+                <Measure value={area(survey.surface_m2)} unit="m²" />
               </dd>
             </div>
           </dl>
@@ -250,31 +251,11 @@ export function SurveyApp({ id }: { id: string }) {
                     <span className={`${styles.pct} mono`}>{(metrics.crack_share * 100).toFixed(1)}%</span>
                   </div>
 
-                  {/* how much of the cracks is of each width, and so at each damage level: one bar, split in three */}
-                  <div className={styles.levels}>
-                    <span className={styles.levelsLabel}>{d.byWidth}</span>
-                    <span className={styles.split} aria-hidden>
-                      {LEVELS.map((level) => (
-                        <i key={level} data-level={level} style={{ flexGrow: metrics.levels[level] }} />
-                      ))}
-                    </span>
-                    <ul className={styles.legend}>
-                      {LEVELS.map((level) => (
-                        <li key={level} data-level={level}>
-                          <span className={styles.levelName}>
-                            {d.levels[level]} <span className="mono">{Math.round(100 * metrics.levels[level])}%</span>
-                          </span>
-                          <span>{d.ranges(WIDEST_MM.low, WIDEST_MM.medium)[level]}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
                   <dl className={styles.measures} aria-label={d.measuresLabel(chosen)}>
                     <div>
                       <dt>{d.measures.length}</dt>
                       <dd className="mono">
-                        <Measure value={metrics.length_m.toFixed(1)} unit="m" />
+                        <Measure value={metrics.span_m.toFixed(1)} unit="m" />
                       </dd>
                     </div>
                     <div>
@@ -386,6 +367,7 @@ export function SurveyApp({ id }: { id: string }) {
           </a>
         </p>
         <p className={styles.note}>
+          {survey.surface_m2 > survey.checked_m2 && `${d.roadNote(area(survey.surface_m2), area(survey.checked_m2), sections.length)} `}
           {t.viewer.measureNote} {d.caption}
         </p>
       </div>

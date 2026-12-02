@@ -42,8 +42,8 @@ const th = {
     },
     latest: (day: string) => `ล่าสุด ${day}`,
     labelled: (done: number, all: number) => `ระบุรอยแตกแล้ว ${done}/${all} หลุม`,
-    most: (section: string, metres: string) => `มากที่สุด ${section} · ${metres} m`,
-    ofSurface: (crack: string, surface: string) => `${crack} m² จาก ${surface} m²`,
+    most: (section: string, metres: string) => `ยาวที่สุด ${section} · ${metres} m`,
+    ofSurface: (crack: string, surface: string) => `${crack} m² จากผิวถนน ${surface} m²`,
     listTitle: "การสำรวจทั้งหมด",
     surveyName: (day: string) => `การสำรวจ ${day}`,
     surveyMeta: (from: string, to: string, sections: number) => `${from}–${to} น. · ${sections} หลุม`,
@@ -86,7 +86,6 @@ const th = {
     sortBy: (column: string) => `เรียงตาม${column}`,
     severity: "ระดับความเสียหาย",
     levels: { low: "เล็กน้อย", medium: "ปานกลาง", high: "สูง" },
-    byWidth: "สัดส่วนรอยแตกตามความกว้าง",
     ranges: (low: number, medium: number) => ({
       low: `ไม่เกิน ${low} มม.`,
       medium: `${low}–${medium} มม.`,
@@ -108,6 +107,8 @@ const th = {
     caption:
       "ตำแหน่งของหลุมมาจากแบบจำลองถนนที่สร้างจากคลิปเดินถนน โดยจับคู่ภาพจากคลิปของแต่ละหลุมเข้ากับแบบจำลองนั้น ไม่ได้ใช้ GPS ของโทรศัพท์วางหมุด " +
       "ตำแหน่งระหว่างหลุมจึงคลาดเคลื่อนระดับเซนติเมตร ส่วนละติจูดและลองจิจูดอาจคลาดได้หลายเมตรทั้งแผนที่",
+    roadNote: (road: string, checked: string, sections: number) =>
+      `พื้นผิวที่สำรวจ ${road} m² คือผิวถนนทั้งหมดใน point cloud ของถนนที่เดินสำรวจ รอยแตกถูกระบุเฉพาะใน ${sections} หลุม (${checked} m²) สัดส่วนพื้นผิวที่เป็นรอยแตกของทั้งการสำรวจจึงเป็นค่าต่ำสุด เพราะถนนส่วนที่เหลือยังไม่ได้ตรวจ`,
     map3d: {
       hint: "ลากเพื่อหมุน · Ctrl + ล้อเมาส์เพื่อซูม",
       explore: "สำรวจแผนที่",
@@ -284,7 +285,7 @@ const th = {
     crackWidth: "ความกว้างช่องเปิด (ค่ากลาง)",
     crackDepth: "ความลึกที่มองเห็น (ค่ากลาง)",
     measureNote:
-      "ค่าประมาณ วัดบนระนาบถนนโดยถือว่าโทรศัพท์อยู่สูงจากพื้น 1.5 ม. พื้นที่รอยแตกเป็นของแถบที่โมเดลระบุ ซึ่งกว้างกว่าช่องเปิดของรอยแตก ความกว้างวัดจากแกนมืดของรอยแตก และความลึกคือเท่าที่กล้องมองเห็นลงไป",
+      "ค่าประมาณ วัดบนระนาบถนนโดยถือว่าโทรศัพท์อยู่สูงจากพื้น 1.5 ม. ความยาวรอยแตกวัดเป็นเส้นตรงจากปลายถึงปลายของรอยแตกในหลุม พื้นที่รอยแตกเป็นของแถบที่โมเดลระบุ ซึ่งกว้างกว่าช่องเปิดของรอยแตก ความกว้างวัดจากแกนมืดของรอยแตก และความลึกคือเท่าที่กล้องมองเห็นลงไป",
     keys: "แป้นลัด",
     sectionKeys: "เปลี่ยนหลุม",
     orbitKeys: "หมุนและเอียงมุมมอง",
@@ -335,8 +336,8 @@ const en: Copy = {
     },
     latest: (day: string) => `Latest ${day}`,
     labelled: (done: number, all: number) => `Cracks labelled on ${done} of ${all}`,
-    most: (section: string, metres: string) => `Most in ${section.toLowerCase()} · ${metres} m`,
-    ofSurface: (crack: string, surface: string) => `${crack} m² of ${surface} m²`,
+    most: (section: string, metres: string) => `Longest in ${section.toLowerCase()} · ${metres} m`,
+    ofSurface: (crack: string, surface: string) => `${crack} m² of ${surface} m² of road`,
     listTitle: "All surveys",
     surveyName: (day: string) => `Survey of ${day}`,
     surveyMeta: (from: string, to: string, sections: number) => `${from}–${to} · ${sections} sections`,
@@ -379,7 +380,6 @@ const en: Copy = {
     sortBy: (column: string) => `Sort by ${column.toLowerCase()}`,
     severity: "Damage level",
     levels: { low: "Low", medium: "Medium", high: "High" },
-    byWidth: "Share of the cracks, by width",
     ranges: (low: number, medium: number) => ({
       low: `up to ${low} mm`,
       medium: `${low}–${medium} mm`,
@@ -401,6 +401,8 @@ const en: Copy = {
     caption:
       "The sections' places come from a model of the road built from the walk clips, in which frames of each section's clip were registered; no phone GPS fix places a section. " +
       "They are good to centimetres relative to one another, while latitude and longitude can be several metres off for the map as a whole.",
+    roadNote: (road: string, checked: string, sections: number) =>
+      `The surveyed surface, ${road} m², is the whole road surface in the point cloud of the road that was walked. Cracks were labelled only in the ${sections} sections (${checked} m²), so the cracked share of the whole survey is the least it can be: the rest of the road was not checked.`,
     map3d: {
       hint: "Drag to turn · Ctrl + scroll to zoom",
       explore: "Explore the map",
@@ -577,7 +579,7 @@ const en: Copy = {
     crackWidth: "Opening width (median)",
     crackDepth: "Visible depth (median)",
     measureNote:
-      "Approximate: measured on the road plane, assuming the phone was held 1.5 m above it. The crack area is that of the labelled band, which is wider than the crack's opening. The width is that of the cracks' dark core, and the depth is as far as the camera saw down them.",
+      "Approximate: measured on the road plane, assuming the phone was held 1.5 m above it. The crack length is the straight distance from one end of the section's cracks to the other. The crack area is that of the labelled band, which is wider than the crack's opening. The width is that of the cracks' dark core, and the depth is as far as the camera saw down them.",
     keys: "Shortcuts",
     sectionKeys: "change section",
     orbitKeys: "orbit and tilt",

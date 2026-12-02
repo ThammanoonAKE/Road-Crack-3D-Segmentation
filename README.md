@@ -202,11 +202,16 @@ therefore approximate:
   medians and shares over thousands of profiles, are shown as before.
 - Supersampling is chosen from the GPU and the screen size, and can be changed in the data panel (1× to 4×).
 - The data panel shows the section's crack measurements, with the median opening width and visible depth.
+  The crack length shown, here and on the dashboard, is the cracks' span: the straight distance between the
+  two points of the section's labelled cracks that are farthest apart. Every branch added up (20 to 138 m
+  in the eight sections) is kept in `crack-metrics.json` but not shown.
 - The viewer opens with the camera gliding down to its opening pose.
 - The `/demo` page is a dashboard of the surveys. A survey is one outing: the sections filmed on the same
   day (`web/lib/surveys.ts` groups them by the clips' names, so the eight sections are one survey).
   - Four tiles add every survey up: surveys, sections, crack length, and the share of the surveyed surface
-    that is crack.
+    that is crack. A survey's surface is the road's surface in the road model (3,128 m², from its point cloud),
+    not its sections' surfaces added up (97.3 m²). Cracks are labelled only in the sections, so the survey's
+    share (0.27%) is the least it can be; a section's own share is over its own surface, as before.
   - Each survey is one card: a map of its sections, its name and when it was, the sections' pictures, its
     totals, and the button that opens it. The whole dashboard fits one laptop screen.
 - A survey's page (`/demo/2026-11-02`) is where its sections are looked at one by one:
@@ -219,8 +224,8 @@ therefore approximate:
     the Department of Highways' manual *คู่มือตรวจสอบและประเมินสภาพความเสียหายของผิวทาง* (sections 8.1 to 8.3:
     up to 3 mm, 3 to 6 mm, over 6 mm; `web/lib/severity.ts`). The width is the cracks' opening as the
     reconstruction shows it: `web/tools/crack_metrics.mjs` takes a profile across every crack each centimetre of
-    its length and measures the dark core at half its depth. The page shows the share of the crack length at
-    each level, the median opening, and the level that holds the most length. Where the labelled band is over
+    its length and measures the dark core at half its depth. The page shows the median opening and
+    the level that holds the most of the crack length. Where the labelled band is over
     50 mm wide it is a broken patch and counts as high, by the manual's rule for spalling over 50 mm wide. The dark core takes in shade and
     broken edges, so it can be wider than the opening an inspector would measure, and the manual's rule for
     faulting is not applied. The eight sections' median openings are 5.5 to 18.0 mm, and all eight come out

@@ -281,7 +281,7 @@ export function ViewerApp({ n }: { n: number }) {
               </div>
               <div>
                 <dt>{v.crackLength}</dt>
-                <dd className="mono">{metrics.length_m.toFixed(1)} m</dd>
+                <dd className="mono">{metrics.span_m.toFixed(1)} m</dd>
               </div>
               <div>
                 <dt>{v.crackWidth}</dt>

@@ -20,6 +20,9 @@ const STILL = "(prefers-reduced-motion: reduce)";
 // As in Method.module.css: on a screen this large the scene and the step's text share one window that is held in
 // view. On a smaller one the scene is held above the steps, which scroll beneath it as cards.
 const WINDOW = "(min-width: 981px) and (min-height: 561px)";
+// As in Method.module.css: before the first step and after the last, the window is held for this much of a step's
+// share with nothing moving, so the bars are seen empty, and seen full, before the window scrolls on.
+const REST = 0.2;
 const watchMotion = (changed: () => void) => {
   const query = window.matchMedia(STILL);
   query.addEventListener("change", changed);
@@ -49,8 +52,9 @@ export function Method() {
 
   // Which step is shown, and how far through it the scroll is. That place (2.4 = 40% of the way through the third
   // step) fills the bar above the text (--p) and drives the scene, forwards and backwards.
-  //   - In the window, the scroll past it is shared equally among the steps. The first also takes the approach,
-  //     from the moment the top of the window is 60% of the way down the screen, so that it is moving on arrival.
+  //   - In the window, the scroll past it is shared equally among the steps, with a rest before the first and
+  //     after the last. Nothing fills until the window is held, and it is not let go until every bar is full
+  //     (scrolling back: until every bar is empty), so the steps are never left half way.
   //   - With the scene above the cards, a step lasts from its card passing a line, part of the way down what the
   //     scene leaves free, until the next card does.
   useEffect(() => {
@@ -63,10 +67,9 @@ export function Method() {
       let place = 0;
       if (window.matchMedia(WINDOW).matches) {
         const top = parseFloat(getComputedStyle(held.current).top) || 0;
-        const share = Math.max(1, (track.current.offsetHeight - held.current.offsetHeight) / rows.length);
+        const share = Math.max(1, (track.current.offsetHeight - held.current.offsetHeight) / (rows.length + 2 * REST));
         const passed = top - track.current.getBoundingClientRect().top; // below 0 until the window is held
-        const lead = Math.max(0, window.innerHeight * 0.6 - top);
-        place = passed < share ? (passed + lead) / (share + lead) : passed / share;
+        place = passed / share - REST;
       } else {
         const stage = frame.current.getBoundingClientRect();
         const line = stage.bottom + (window.innerHeight - stage.bottom) * 0.45;
@@ -100,9 +103,9 @@ export function Method() {
   const go = (to: number) => {
     if (!staged || !track.current || !held.current || !window.matchMedia(WINDOW).matches) return;
     const top = parseFloat(getComputedStyle(held.current).top) || 0;
-    const share = (track.current.offsetHeight - held.current.offsetHeight) / m.steps.length;
+    const share = (track.current.offsetHeight - held.current.offsetHeight) / (m.steps.length + 2 * REST);
     window.scrollTo({
-      top: track.current.getBoundingClientRect().top + window.scrollY - top + to * share + 4,
+      top: track.current.getBoundingClientRect().top + window.scrollY - top + (REST + to) * share + 4,
       behavior: kind === "still" ? "auto" : "smooth",
     });
   };

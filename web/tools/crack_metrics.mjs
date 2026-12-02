@@ -20,6 +20,9 @@
 //   4. Length: each branch is stepped along in strides of STEP and the strides' straight lengths are summed, so
 //      the result is the length at that scale, whatever the grid's cell.
 //   5. Mean width = crack area / crack length.
+//      The site does not show that length (every branch of a network of cracks added up, which reads as far
+//      more than the section is long). It shows the cracks' span: the straight distance between the two points
+//      of the labelled cracks that are farthest apart (span_m), with their extent across that line (across_m).
 //   6. Opening width. The labelled band is wider than the crack's opening, which shows as a dark core along it.
 //      The road's brightness is drawn again on a grid FINE times finer. Every STEP along a centre line, a
 //      profile PROFILE long each way is taken across it. The uncracked road beside the band gives the profile's
@@ -202,6 +205,38 @@ function measure(n) {
   flipSmall(mask, 0, MIN_REGION); // pinholes inside a crack
   let crackCells = 0;
   for (let at = 0; at < N; at++) crackCells += mask[at];
+
+  // The cracks' span: the two crack cells farthest apart. Only the first and last crack cell of each row can be
+  // on the outline, and only those on the convex hull of these can be the farthest pair.
+  const ends = [];
+  for (let k = 0; k < H; k++) {
+    let first = -1, last = -1;
+    for (let j = 0; j < W; j++) if (mask[k * W + j]) { if (first < 0) first = j; last = j; }
+    if (first >= 0) { ends.push([first, k]); if (last !== first) ends.push([last, k]); }
+  }
+  ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const chainOf = (points) => {
+    const chain = [];
+    for (const p of points) {
+      while (chain.length >= 2 && turn(chain[chain.length - 2], chain[chain.length - 1], p) <= 0) chain.pop();
+      chain.push(p);
+    }
+    chain.pop();
+    return chain;
+  };
+  const hull = ends.length > 2 ? [...chainOf(ends), ...chainOf(ends.slice().reverse())] : ends;
+  let span = 0, alongX = 1, alongY = 0;
+  for (let a = 0; a < hull.length; a++) for (let b = a + 1; b < hull.length; b++) {
+    const far = Math.hypot(hull[b][0] - hull[a][0], hull[b][1] - hull[a][1]);
+    if (far > span) { span = far; alongX = (hull[b][0] - hull[a][0]) / far; alongY = (hull[b][1] - hull[a][1]) / far; }
+  }
+  let low = Infinity, high = -Infinity; // the cracks' extent across the line of their span
+  for (const [j, k] of hull) {
+    const off = k * alongX - j * alongY;
+    low = Math.min(low, off); high = Math.max(high, off);
+  }
+  const spanM = span * cellM, acrossM = hull.length ? (high - low) * cellM : 0;
 
   // Centre lines. Close gaps (grow, then shrink, by a square of CLOSE), close small islands, thin.
   const grow = (grid, r, value) => { // every cell within r (along x, then z) of a `value` cell becomes `value`
@@ -544,6 +579,8 @@ function measure(n) {
     crack_m2: +(crackCells * area).toFixed(3),
     crack_share: +(crackCells / surface).toFixed(4),
     length_m: +length.toFixed(1),
+    span_m: +spanM.toFixed(2),
+    across_m: +acrossM.toFixed(2),
     width_mm: Math.round((crackCells * area) / length * 1000),
     opening_mm: +quantile(0.5).toFixed(1),
     depth_mm: +depthAt(0.5).toFixed(1),
@@ -601,7 +638,8 @@ function measure(n) {
   }
   console.log(`section ${n}: ${count.toLocaleString('en-US')} Gaussians on ${W} x ${H} cells; surface ${result.surface_m2} m2, ` +
               `crack ${result.crack_m2} m2 (${(100 * result.crack_share).toFixed(1)}%), length ${result.length_m} m ` +
-              `(${kept} branches, ${pruned} spurs pruned), mean width ${result.width_mm} mm`);
+              `(${kept} branches, ${pruned} spurs pruned), mean width ${result.width_mm} mm; ` +
+              `span ${result.span_m} m by ${result.across_m} m across`);
   console.log(`           opening: ${openings.length} profiles (${patches} across a patch too wide for one), ` +
               `${openings.filter((mm) => mm === 0).length} with no core; ` +
               `quartiles ${quantile(0.25).toFixed(1)} / ${quantile(0.5).toFixed(1)} / ${quantile(0.75).toFixed(1)} mm, ` +

@@ -1,6 +1,7 @@
 // A survey is one outing: the sections filmed on the same day. Its figures are its sections' added up.
 
-import { SECTIONS, filmedAt, getMetrics, pad2, type Section } from "./sections";
+import road from "./road-map.json";
+import { SECTIONS, filmedAt, getMetrics, getPlace, pad2, type Section } from "./sections";
 
 export interface Survey {
   /** The day it was filmed, as in its address: /demo/2026-11-02. */
@@ -14,10 +15,16 @@ export interface Survey {
   sections: readonly Section[];
   /** How many of its sections have crack measurements. */
   measured: number;
+  /** The surface the survey covered: the road's surface in the road model (road-map.json, from its point
+   *  cloud), where every section of the survey is placed in it; else the sections' own surfaces added up. */
   surface_m2: number;
+  /** The sections' own surfaces added up: the part of surface_m2 on which cracks were looked for. */
+  checked_m2: number;
   crack_m2: number;
+  /** Its sections' crack spans (each from end to end) added up. */
   length_m: number;
-  /** Crack area over surveyed surface, for the survey as a whole. */
+  /** Crack area over surface_m2. Cracks are labelled only in the sections, so over a whole road this is the
+   *  least it can be: the road between the sections was not checked. */
   share: number;
 }
 
@@ -35,7 +42,9 @@ function build(): Survey[] {
       const times = sections.map((s) => filmedAt(s)!.time).sort();
       const metrics = sections.flatMap((s) => getMetrics(s.n) ?? []);
       const sum = (of: (m: (typeof metrics)[number]) => number) => metrics.reduce((total, m) => total + of(m), 0);
-      const surface_m2 = sum((m) => m.surface_m2);
+      const checked_m2 = sum((m) => m.surface_m2);
+      const onRoad = sections.every((s) => getPlace(s.n));
+      const surface_m2 = onRoad ? road.road_surface.area_m2 : checked_m2;
       const crack_m2 = sum((m) => m.crack_m2);
       return {
         id,
@@ -47,8 +56,9 @@ function build(): Survey[] {
         sections,
         measured: metrics.length,
         surface_m2,
+        checked_m2,
         crack_m2,
-        length_m: sum((m) => m.length_m),
+        length_m: sum((m) => m.span_m),
         share: surface_m2 ? crack_m2 / surface_m2 : 0,
       };
     })

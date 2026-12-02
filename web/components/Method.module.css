@@ -170,11 +170,12 @@
 /* ---------- the window ---------- */
 /* `scripting: enabled`: without JavaScript nothing would change the step, so the cards are shown instead */
 @media (min-width: 981px) and (min-height: 561px) and (scripting: enabled) {
-  /* the track is as long as the window plus one share of scroll for each of the six steps */
+  /* the track is as long as the window plus one share of scroll for each of the six steps, and a fifth of a share
+     before the first and after the last (REST in Method.tsx), where the window is held with its bars empty or full */
   .track[data-staged="true"] {
     --window: min(calc(100svh - 112px), 640px);
     --share: 60svh;
-    height: calc(var(--window) + 6 * var(--share));
+    height: calc(var(--window) + 6.4 * var(--share));
   }
 
   [data-staged="true"] > .window {

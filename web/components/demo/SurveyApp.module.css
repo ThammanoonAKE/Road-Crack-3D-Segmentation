@@ -290,86 +290,6 @@
   color: var(--red);
 }
 
-/* how much of the cracks is of each width: a thin bar split in three, and under it each level's name, share
-   and range of widths */
-.levels {
-  display: grid;
-  gap: 6px;
-}
-
-.levelsLabel {
-  font-size: var(--t-caption);
-  color: var(--label-2);
-}
-
-.split {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-}
-
-.split i {
-  min-width: 2px;
-  border-radius: var(--r-capsule);
-  background: var(--tone);
-  transition: flex-grow var(--dur-slow) var(--spring);
-}
-
-.split i,
-.legend li {
-  --tone: #0a84ff;
-}
-
-.split i[data-level="medium"],
-.legend li[data-level="medium"] {
-  --tone: #ff9f0a;
-}
-
-.split i[data-level="high"],
-.legend li[data-level="high"] {
-  --tone: var(--red);
-}
-
-.legend {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
-  justify-content: space-between;
-  gap: 2px var(--s-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--t-caption);
-  color: var(--label-2);
-}
-
-.legend li {
-  display: grid;
-  gap: 1px;
-}
-
-.levelName {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-  color: var(--label);
-}
-
-/* a mark of the level's colour beside its name; the words themselves stay in the labels' colours */
-.levelName::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--tone);
-}
-
-/* the range of widths sits under the name, in line with it */
-.legend li > span:last-child {
-  padding-left: 13px;
-  white-space: nowrap;
-}
-
 /* where the section is */
 .record {
   display: flex;
@@ -715,7 +635,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pair,
   .on,
-  .split i,
   .thumb,
   .arrows button {
     transition: none;
