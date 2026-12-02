@@ -102,7 +102,7 @@ More material is in [`samples/`](samples):
 
 | Path | Content |
 |---|---|
-| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' GPS fixes `hole_gps.py`, the road map's top view `road_top.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots); the `/detect` page runs the crack detector in the visitor's browser |
+| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' GPS fixes `hole_gps.py`, the road map's top view `road_top.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots, the method animation of this document `method_clip.py`); the `/detect` page runs the crack detector in the visitor's browser |
 | `gaussian_splatting/` | Clip-to-reconstruction driver (`clips_to_splats.ps1`), gsplat set-up and training, floater removal, web export, orbit rendering |
 | `export/colmap_pipeline/` | Frame extraction (sharpest frame per interval) and COLMAP Structure-from-Motion for video |
 | `depth/` | Depth Anything 3 inference and alignment of the depth maps to the sparse SfM points |
@@ -120,6 +120,15 @@ File names and script parameters call the road sections `hole_1` to `hole_8` (`-
 section *n* of this document and of the viewer.
 
 ## Method
+
+The pipeline in six steps, as the website animates it on the points of section 2: the phone's walk round the
+cracked area, the camera poses, the Gaussian Splatting reconstruction, the repair of unseen viewpoints, the cracks
+carried onto the Gaussians, and delivery to the browser. On
+[the site](https://road-crack-3-d-segmentation.vercel.app/#method) the scroll drives it, forwards and backwards.
+
+<p align="center"><a href="https://road-crack-3-d-segmentation.vercel.app/#method"><img src="docs/media/method_steps.webp" width="90%" alt="The six steps of the method, animated: capture, camera poses, Gaussian Splatting, unseen viewpoints, cracks on the Gaussians, web delivery; opens the method section of the site"></a></p>
+
+The sections below describe each stage in full.
 
 ### 1. Data
 
