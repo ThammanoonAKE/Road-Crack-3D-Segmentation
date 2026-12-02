@@ -241,7 +241,8 @@ therefore approximate:
   map is meant to show replaces it when it has arrived: `surface_2cm.bin` on a computer (6.5 million points,
   65 MB) and `surface_3cm.bin` on a touch screen (3.2 million, 32 MB). The deployed site reads
   them from the bucket (`NEXT_PUBLIC_ROAD_BASE_URL` in `web/.env.production`); without that variable they are
-  read from `web/public/media/road/`, where only the 10 cm file is committed, and the map stays at 10 cm. Until the first points
+  read from `web/public/media/road/`. The point files are not in the repository: put them there to run the 3D
+  map locally, or the page shows its flat map. Until the first points
   arrive, and where WebGL or the data saver rules the 3D map out, a flat map stands there: the same cloud from straight above
   (`web/public/media/road/top.webp`, drawn by `web/tools/road_top.py`), which is also the map on the dashboard's
   card. The road model, the registration and the point files are made outside this repository.
