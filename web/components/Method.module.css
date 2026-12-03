@@ -263,6 +263,7 @@
     overflow: hidden;
     height: 3px;
     border-radius: var(--r-capsule);
+    corner-shape: round;
     background: var(--fill);
   }
 

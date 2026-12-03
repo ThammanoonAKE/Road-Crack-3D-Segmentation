@@ -40,6 +40,7 @@
   height: 48px;
   padding: 0 var(--s-4);
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
   text-decoration: none;
   transition: transform var(--dur) var(--spring);
 }
@@ -64,6 +65,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
 }
 
 .sections a {
@@ -74,6 +76,7 @@
   min-width: 44px;
   height: 42px;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   font-size: var(--t-footnote);
   font-weight: 500;
   color: var(--label-2);
@@ -233,6 +236,7 @@
   width: 54px;
   height: 6px;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: var(--fill);
   overflow: hidden;
 }
@@ -241,6 +245,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: var(--red);
 }
 
@@ -367,6 +372,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: none;
   color: var(--label-2);
   cursor: pointer;
@@ -462,12 +468,14 @@
 .range input::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: linear-gradient(90deg, var(--red) 0 var(--pct, 50%), rgb(120 120 128 / 0.32) var(--pct, 50%) 100%);
 }
 
 .range input::-moz-range-track {
   height: 6px;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: linear-gradient(90deg, var(--red) 0 var(--pct, 50%), rgb(120 120 128 / 0.32) var(--pct, 50%) 100%);
 }
 
@@ -477,6 +485,7 @@
   height: 28px;
   margin-top: -11px;
   border-radius: 50%;
+  corner-shape: round;
   background: #fff;
   box-shadow:
     0 3px 8px rgb(0 0 0 / 0.2),
@@ -488,6 +497,7 @@
   height: 28px;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: #fff;
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
 }
@@ -528,6 +538,7 @@
   height: 64px;
   padding: 0 8px;
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
   transform: translateX(-50%);
 }
 
@@ -543,6 +554,7 @@
   padding: 0 var(--s-3);
   border: 0;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: transparent;
   color: var(--label);
   font-size: var(--t-footnote);
@@ -609,6 +621,7 @@
   max-width: calc(50% - 230px);
   padding: 8px 14px;
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
   font-size: var(--t-caption);
   color: var(--label);
   pointer-events: none;
@@ -646,6 +659,7 @@
   position: relative;
   height: 6px;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: var(--fill);
   overflow: hidden;
 }
@@ -654,6 +668,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--r-capsule);
+  corner-shape: round;
   background: var(--red);
   transition: width var(--dur) linear;
 }

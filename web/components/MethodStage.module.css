@@ -19,6 +19,7 @@
   left: 12px;
   padding: 6px 12px;
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
   font-size: var(--t-caption);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -59,6 +60,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--fill);
 }
 
@@ -72,6 +74,7 @@
   gap: var(--s-3);
   padding: 6px 8px 6px var(--s-4);
   border-radius: var(--r-capsule) !important;
+  corner-shape: round;
   font-size: var(--t-footnote);
   font-weight: 600;
   white-space: nowrap;

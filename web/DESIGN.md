@@ -57,7 +57,7 @@ to read without filters, no lens, and a still nebula; it then scrolls at 60.
 | Accent | `--red` `#ff453a` (marks, red text on dark), `--red-fill` `#d9302a` (button fills), `--red-fill-pressed` | White on `--red-fill` measures 4.77:1 |
 | Fills | `--fill`, `--fill-2`, `--separator`, `--separator-strong` | iOS dark system fills and separators |
 | Type | `--font-sans`, `--font-display`, `--font-mono`; sizes from `--t-caption` up to `--t-large` | See below |
-| Shape | `--r-sm` 12, `--r-md` 20, `--r-lg` 28, `--r-xl` 36, `--r-capsule` | Every glass shape also sets `corner-shape: squircle` for continuous corners where the browser supports it |
+| Shape | `--r-sm` 12, `--r-md` 20, `--r-lg` 28, `--r-xl` 36, `--r-capsule` | Every glass shape also sets `corner-shape: squircle` for continuous corners where the browser supports it, except capsules and circles: a squircle at half the height squares a capsule's ends, so every `--r-capsule` or `50%` radius sets `corner-shape: round` beside it |
 | Motion | `--spring` (`cubic-bezier(0.32, 0.72, 0, 1)`), `--dur-fast` 160 ms, `--dur` 320 ms, `--dur-slow` 700 ms | See [Motion](#motion) |
 
 **Type families:**
