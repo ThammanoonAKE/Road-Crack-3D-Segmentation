@@ -53,14 +53,20 @@ reuses the same crack model for on-device inspection.
 
 ## Gallery
 
-**A tour of the website**, two and a half minutes long, with Thai and English captions. It goes through the home
-page, detects the cracks in two sample photos on the `/detect` page, and then opens sections 2 and 7 in the viewer.
+**A tour of the website**, three and a half minutes long, with Thai and English captions. It goes through:
+- the home page: the menu bar whose buttons grow under the pointer, the project in brief, and the six steps of the
+  method;
+- the `/detect` page, where the cracks in two sample photos are detected in the browser;
+- the survey dashboard and a survey's page: the road in 3D with a sign at each section, and the table of
+  measurements;
+- sections 2 and 7 in the viewer.
+
 The preview below shows three moments of it (full video:
 [`samples/videos/site_tour/road_crack_3d_site_tour.mp4`](samples/videos/site_tour/road_crack_3d_site_tour.mp4)).
-It was recorded from a local build: the waits for the reconstructions to download are cut out, and the detector's
-model was read from the same machine.
+It was recorded from a local build with `web/tools/site_tour.py`: the waits for the pages and the reconstructions
+to load are cut out, and the detector's model was read from the same machine.
 
-<p align="center"><a href="samples/videos/site_tour/road_crack_3d_site_tour.mp4"><img src="docs/media/site_tour.webp" width="80%" alt="The home page's live point cloud, cracks spreading over a photo on the detect page, and the 3D viewer; opens the full tour video"></a></p>
+<p align="center"><a href="samples/videos/site_tour/road_crack_3d_site_tour.mp4"><img src="docs/media/site_tour.webp" width="80%" alt="The home page with its menu bar growing under the pointer, a survey's road map in 3D with a sign's brief open, and a reconstruction turned in the viewer; opens the full tour video"></a></p>
 
 **All eight road sections with the crack highlight on**, as shown in the browser viewer.
 
@@ -102,7 +108,7 @@ More material is in [`samples/`](samples):
 
 | Path | Content |
 |---|---|
-| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' GPS fixes `hole_gps.py`, the road map's top view `road_top.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots, the method animation of this document `method_clip.py`); the `/detect` page runs the crack detector in the visitor's browser |
+| `web/` | Website and 3D viewer (Next.js 16, three.js, GaussianSplats3D, react-three-fiber) in a Liquid Glass interface; the eight reconstructions in `public/splats/` (`*.ksplat` via Git LFS, crack labels `*.cracks.bin`); build tools in `web/tools/` (label transfer `crack_labels.py`, crack measurements `crack_metrics.mjs`, the clips' GPS fixes `hole_gps.py`, the road map's top view `road_top.py`, the home page's point cloud `hero_points.mjs`, `.ksplat` conversion, screenshots, the method animation of this document `method_clip.py`, the site tour `site_tour.py`, the website's performance measurements `site_perf.py`); the `/detect` page runs the crack detector in the visitor's browser |
 | `gaussian_splatting/` | Clip-to-reconstruction driver (`clips_to_splats.ps1`), gsplat set-up and training, floater removal, web export, orbit rendering |
 | `export/colmap_pipeline/` | Frame extraction (sharpest frame per interval) and COLMAP Structure-from-Motion for video |
 | `depth/` | Depth Anything 3 inference and alignment of the depth maps to the sparse SfM points |
@@ -424,6 +430,43 @@ landscape road walks (1080p, 2.4–3.7 min each).
 **Temporal stabilisation.** It reduced frame-to-frame mask flicker from 18–27% to 7–11%. Flicker is the
 changed share of crack pixels against the previous frame, after motion compensation.
 
+### Website performance
+
+Measured with `web/tools/site_perf.py` in headless Chrome 158 at 1440×900, on an Intel Core Ultra 7 265 with an
+NVIDIA RTX PRO 4000 Blackwell and 32 GB of memory.
+- The site was a local production build (`next build`, `next start`), so the times leave the network out.
+- Each page was opened as a first visit, from an empty cache.
+- The headless browser draws 75 frames a second, so 75 fps is its ceiling.
+
+| Page | Transferred on a first visit | Largest contentful paint | At rest: page process / GPU process | In motion |
+|---|---|---|---|---|
+| Home `/` | code 1.7 MB, pictures and fonts 0.9 MB, data 1.7 MB | 0.9 s | 18% / 35% of a core | scrolling 70 fps (95th percentile 14.7 ms a frame) |
+| Dashboard `/demo` | code 1.7 MB, pictures and fonts 0.2 MB | 0.1 s | 15% / 23% | scrolling 75 fps |
+| Survey `/demo/2026-11-02` | code 1.9 MB, pictures and fonts 0.8 MB, data 3.0 MB | 0.14 s | 21% / 33% | scrolling 75 fps; turning the 3D road map 75 fps (95th percentile 14.1 ms) |
+| Detector `/detect` | code 1.7 MB, pictures and fonts 0.1 MB | 0.1 s | 6% / 12% | scrolling 75 fps |
+| Viewer `/viewer/7` (6.3 million Gaussians) | code 1.9 MB, pictures and fonts 0.1 MB, the reconstruction 88 MB | reconstruction drawn after 3.2 s | 13% / 34% | turning the reconstruction 75 fps (95th percentile 27.6 ms; 5.7% of frames over 25 ms) |
+
+Notes on the table:
+- **Transfer.** Code is HTML, JavaScript and CSS as sent (gzip), including what Next.js fetches ahead for linked
+  pages. Once the home page has loaded it also fetches the crack detector for `/detect` in the background
+  (105 MB: the model and its runtime), except on metered connections.
+- **Paint.** The home page was the first request to a freshly started server. Layout shift was 0.04–0.09 on
+  every page.
+- **At rest** is processor time over 10 s with the page left alone, as a share of one core. What moves then is
+  the home page's live point cloud, the wallpaper, and the light round the glass.
+- **Main thread.** While loading, the home page spent 1.5 s in six long tasks (the point cloud and the effects
+  starting) and the viewer 2.6 s (reading and sorting the reconstruction); the other pages 0.1 s. The JavaScript
+  heap was 6–13 MB, and 162 MB in the viewer.
+
+**Without a GPU** (`--soft`: Chrome's software renderer, a stand-in for a machine without hardware
+acceleration) the site switches to its light mode: glass without backdrop filters, a still wallpaper, and the
+hero's photograph in place of its live point cloud.
+- At rest every page used about 2% of a core, and the software renderer about 1%.
+- The dashboard, the survey page and `/detect` scrolled at 60 fps; the home page at 28 fps, as its method
+  window is a three.js scene.
+- The survey's 3D road map turned at 18 fps.
+- The viewer needs a GPU: there the reconstruction took 5.8 s to appear and turned at about 1 fps.
+
 ## Getting started
 
 ### Website and viewer
@@ -616,6 +659,7 @@ of these files.
 | Component | Licence | Notes |
 |---|---|---|
 | [Next.js](https://nextjs.org), [React](https://react.dev), [GaussianSplats3D](https://github.com/mkkellogg/GaussianSplats3D), [three.js](https://threejs.org), [react-three-fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei) | MIT | Installed with `npm ci`; not redistributed |
+| [ThreeUI](https://threeui.com) `AnimatedTopDock` | See ThreeUI's terms | Its dock controller and the styles of its command bar and glass rail are copied into `web/components/threeui/` (source revision `5a736cd`): the site's menu bar, the viewer's toolbar and the rails. These files are ThreeUI's, not under this repository's MIT licence |
 | [gsplat](https://github.com/nerfstudio-project/gsplat) [[3]](#ref-3) | Apache-2.0 | Cloned by `setup_gsplat.ps1`. `patch_gsplat_depth_prior.py` modifies its example trainer |
 | [COLMAP](https://github.com/colmap/colmap) [[4]](#ref-4) | BSD | Not redistributed |
 | [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) [[6]](#ref-6) | See the [model card](https://huggingface.co/depth-anything/DA3-GIANT-1.1) | Weights are downloaded at run time. Check the terms of the GIANT model before commercial use |
