@@ -135,7 +135,7 @@ export function Method() {
         </div>
 
         <div ref={track} className={styles.track} data-staged={staged}>
-          <div ref={held} className={`${styles.window} lg-thick`}>
+          <div ref={held} className={`${styles.window} lg-thick lift`}>
             {staged && (
               <div className={styles.stage} aria-hidden>
                 <div ref={frame} className={`${styles.frame} lg`}>
@@ -180,7 +180,7 @@ export function Method() {
                 {m.steps.map((row, i) => (
                   <li
                     key={row.code}
-                    className={`${styles.step} lg-thick`}
+                    className={`${styles.step} lg-thick lift`}
                     data-reveal="right"
                     data-reading={staged ? i === step : undefined}
                     data-side={i < step ? "before" : i > step ? "after" : undefined}

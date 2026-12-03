@@ -23,6 +23,18 @@
     min-height var(--dur) var(--spring);
 }
 
+/* The page's text scrolls under the bar, so the bar blurs and dims more than other .lg glass: text behind it
+   must not be read through it, or it would clash with the bar's own links. */
+.bar:global(.lg) {
+  --lg-blur: blur(16px) saturate(180%) brightness(0.85);
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 50%), rgb(20 20 30 / 0.4);
+}
+
+/* without the blur (lib/low-power.ts), a nearly opaque bar */
+:global(.low-power) .bar:global(.lg) {
+  background: rgb(20 20 30 / 0.92);
+}
+
 .header[data-scrolled="true"] .bar {
   max-width: 940px;
   min-height: 54px;

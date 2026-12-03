@@ -18,7 +18,7 @@ export function ModelSection() {
           <p className={ui.lead} data-reveal="up" style={{ "--i": 2 } as React.CSSProperties}>{m.lead}</p>
         </div>
 
-        <div className={`${styles.panel} lg-thick`} data-reveal="up">
+        <div className={`${styles.panel} lg-thick lift`} data-reveal="up">
           <div className={styles.scroller} tabIndex={0} role="region" aria-labelledby="model-title">
             <table className={styles.table}>
               <thead>
@@ -45,7 +45,7 @@ export function ModelSection() {
 
         <dl className={styles.metrics}>
           {m.metrics.map((x, i) => (
-            <div key={x.value} className="lg" data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
+            <div key={x.value} className="lg lift" data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
               <dt>{x.label}</dt>
               <dd>{x.value}</dd>
             </div>

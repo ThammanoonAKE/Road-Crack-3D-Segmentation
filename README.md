@@ -252,8 +252,8 @@ therefore approximate:
   the model's bearing and its position on the Earth were fitted to the clips' GPS fixes
   (`web/lib/hole-gps.json`, read by `web/tools/hole_gps.py`), so the latitude and longitude shown can be several
   metres off as a whole.
-- A survey's map is the road's surface as a point cloud in 3D that can be turned and zoomed, with each section's
-  number at its place. `surface_10cm.bin` (3.1 MB) is drawn first, so the map is there at once; the cloud the
+- A survey's map is the road's surface as a point cloud in 3D that can be turned and zoomed, with a sign at each
+  section's place: its number on a board, on a pole whose foot is the place. `surface_10cm.bin` (3.1 MB) is drawn first, so the map is there at once; the cloud the
   map is meant to show is fetched only when the visitor first turns or zooms it, and replaces it when it has
   arrived: `surface_2cm.bin` on a computer (6.5 million points,
   65 MB) and `surface_3cm.bin` on a touch screen (3.2 million, 32 MB). The deployed site reads
@@ -450,9 +450,14 @@ python -I edge_ai\onnx_web.py web\public\models\deepcrack_1class_2026-11-20.web.
 The site is built with Next.js 16 (App Router, Cache Components) and three.js: GaussianSplats3D 0.4.7 for the
 viewer, react-three-fiber and drei for the home page's point cloud.
 Its interface follows Apple's Liquid Glass design language:
-- glass materials with specular rims;
-- edge refraction through an SVG displacement filter (Chromium; other browsers fall back to blur);
-- capsule controls and a floating toolbar.
+- clear glass materials (a light blur and tint) with specular rims, on the floating controls and on the pages'
+  panels alike;
+- a lens at each glass shape's edge: an SVG displacement filter made for that shape's size, so that what lies
+  under its rim is magnified and bent (Chromium; other browsers keep the blur);
+- capsule controls and a floating toolbar;
+- a nebula wallpaper drawn in a worker, liquid-metal buttons and cards (one shared WebGL2 context), skeuomorphic
+  switches, and a hero whose point cloud floats over the wallpaper; a light mode turns the moving parts off where
+  the browser has no hardware acceleration.
 
 It honours *Reduce transparency*, *Increase contrast* and *Reduce motion*, and offers Thai and English.
 Under *Reduce motion* the home page shows a photograph instead of the point cloud.

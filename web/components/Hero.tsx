@@ -91,7 +91,7 @@ export function Hero() {
       <div className={styles.widgetsWrap}>
         <dl className={styles.widgets}>
           {t.figures.map((f, i) => (
-            <div key={f.value} className={`${styles.widget} lg`} data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
+            <div key={f.value} className={`${styles.widget} lg lift`} data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
               <dt className={styles.widgetLabel}>{f.label}</dt>
               <dd className={styles.widgetValue}>{f.value}</dd>
             </div>

@@ -2,7 +2,8 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { KeepContext } from "./KeepContext";
 import * as THREE from "three";
 import { roadPoints, type RoadPoints } from "@/lib/roadPoints";
 import ui from "./ui.module.css";
@@ -565,6 +566,9 @@ export default function MethodStage({
   const [drawn, setDrawn] = useState(false);
   const [visible, setVisible] = useState(false);
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.75));
+  // a new canvas, should the browser take the WebGL context back and keep it (KeepContext)
+  const [generation, setGeneration] = useState(0);
+  const remake = useCallback(() => setGeneration((g) => g + 1), []);
 
   // the latest onError is reached through a ref, so a new callback does not load the points again
   const fail = useRef(onError);
@@ -598,12 +602,14 @@ export default function MethodStage({
     <div ref={root} className={styles.stage} data-drawn={drawn}>
       {road && (
         <Canvas
+          key={generation}
           dpr={dpr}
           frameloop={still ? "demand" : visible ? "always" : "never"}
           camera={{ fov: FOV, near: 0.1, far: 60, position: [0, 4, 5] }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
           style={{ pointerEvents: "none" }}
         >
+          <KeepContext onLost={remake} />
           {!still && <PerformanceMonitor onDecline={() => setDpr(1)} />}
           <Scene
             road={road}

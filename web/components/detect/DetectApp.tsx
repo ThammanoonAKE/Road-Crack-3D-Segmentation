@@ -174,7 +174,7 @@ export function DetectApp() {
         />
 
         <figure
-          className={`${styles.frame} lg`}
+          className={`${styles.frame} lg lift`}
           style={photo ? ({ "--aspect": photo.width / photo.height } as React.CSSProperties) : undefined}
           data-photo={!!photo}
         >

@@ -1,8 +1,11 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
-import { Ambient, GlassFilter } from "@/components/GlassFilter";
+import { GlassFilter } from "@/components/GlassFilter";
+import { GlassLens } from "@/components/GlassLens";
+import { Wallpaper } from "@/components/Wallpaper";
 import { LangProvider } from "@/components/LangProvider";
+import { LiquidMetal } from "@/components/LiquidMetal";
 import "./globals.css";
 
 const plexThai = IBM_Plex_Sans_Thai({
@@ -41,8 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="th" className={`${plexThai.variable} ${plexMono.variable}`}>
       <body>
         <GlassFilter />
-        <Ambient />
+        <GlassLens />
+        <Wallpaper />
         <LangProvider>{children}</LangProvider>
+        <LiquidMetal />
         {/* Vercel Web Analytics: counts visitors and page views on the deployed site, without cookies */}
         <Analytics />
       </body>

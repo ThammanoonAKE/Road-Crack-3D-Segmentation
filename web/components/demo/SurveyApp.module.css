@@ -124,12 +124,14 @@
   overflow: hidden;
   border-radius: calc(var(--r-xl) - 8px);
   corner-shape: squircle;
-  background: var(--media-bg);
+  background: var(--map-well);
 }
 
+/* the maps lie in the place's well, without one of their own */
 .map > .layer {
   position: absolute;
   inset: 0;
+  background: none;
 }
 
 /* ---------- the chosen section ---------- */

@@ -22,8 +22,13 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
   }, [value, options]);
 
   return (
-    <div ref={track} role="group" aria-label={label} className={`${ui.segmented} lg-clear ${className ?? ""}`}>
-      <span className={ui.segThumb} style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} aria-hidden />
+    <div ref={track} role="group" aria-label={label} className={`${ui.segmented} lg-clear ${className ?? ""}`} data-lit="card">
+      <span
+        className={ui.segThumb}
+        style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }}
+        aria-hidden
+        data-lit="button"
+      />
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} lang={o.lang} onClick={() => onChange(o.value)}>
           {o.label}

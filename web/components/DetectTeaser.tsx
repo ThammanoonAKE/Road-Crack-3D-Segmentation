@@ -47,7 +47,7 @@ export function DetectTeaser() {
             </a>
           </div>
 
-          <figure className={`${styles.figure} lg`} data-reveal="right" style={{ "--i": 1 } as React.CSSProperties}>
+          <figure className={`${styles.figure} lg lift`} data-reveal="right" style={{ "--i": 1 } as React.CSSProperties}>
             <div className={styles.screen}>
               <CrackReveal className={styles.canvas} photo={photo} mask={photo && mask} replayInView label={d.figure} />
             </div>

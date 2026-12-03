@@ -21,6 +21,7 @@
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
+  --metal: off; /* plain here: no liquid metal round it */
 }
 
 .track[data-staged="false"] > .window::after {
@@ -33,6 +34,7 @@
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
+    --metal: off; /* plain here: no liquid metal round it */
   }
 
   .window::after {
@@ -195,6 +197,7 @@
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
+    --metal: off; /* plain here: no liquid metal round it */
   }
 
   [data-staged="true"] .frame::after,

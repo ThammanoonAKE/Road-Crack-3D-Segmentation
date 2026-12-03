@@ -23,6 +23,7 @@ import { area } from "./measures";
 import { SectionMap } from "./SectionMap";
 import { SectionTable } from "./SectionTable";
 import { Severity } from "./Severity";
+import { SignBrief } from "./Sign";
 import styles from "./SurveyApp.module.css";
 
 /**
@@ -96,6 +97,7 @@ export function SurveyApp({ id }: { id: string }) {
   const place = getPlace(chosen);
   const metrics = getMetrics(chosen);
   const name = (n: number) => `${d.section} ${n}`;
+  const brief = (n: number) => <SignBrief n={n} name={name(n)} words={d} />; // opened on a map's sign
   const beside = (by: number) => {
     const at = sections.indexOf(section);
     return sections[(at + by + sections.length) % sections.length].n;
@@ -162,6 +164,7 @@ export function SurveyApp({ id }: { id: string }) {
                 onPoint={setPointed}
                 label={d.mapLabel}
                 nameOf={name}
+                brief={brief}
               />
             )}
             {show3d && (
@@ -177,6 +180,7 @@ export function SurveyApp({ id }: { id: string }) {
                   onError={onFailed}
                   label={d.mapLabel}
                   nameOf={name}
+                  brief={brief}
                   words={d.map3d}
                 />
               </CanvasBoundary>

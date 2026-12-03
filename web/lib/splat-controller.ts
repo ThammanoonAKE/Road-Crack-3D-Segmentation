@@ -16,6 +16,14 @@ interface CameraFile {
   shDegree?: number;
 }
 
+// The opening view is never closer than a section's camera file (about 2 m from its middle, which frames most
+// sections) and at most FARTHEST times as far: a larger section (section 7, a strip of road some 20 m long) is
+// stepped back until all of it is in view (centred(), below).
+const FARTHEST = 12;
+const SPREAD = [0.03, 0.97]; // the share of the Gaussians on each side left out of a section's spread: strays
+const ROOM = 1.12; // the section's spread is fitted to this much less than the free part of the screen
+const CHROME = { top: 72, bottom: 88 }; // pixels the viewer's own bars take at the top and the bottom
+
 const CRACK_RGB = [255, 40, 40];
 // A crack line's colour is its damage level's: blue, orange, red. As in components/demo/Severity.module.css.
 const LEVEL_RGB: Record<Level, number[]> = { low: [10, 132, 255], medium: [255, 159, 10], high: CRACK_RGB };
@@ -105,7 +113,7 @@ export class SplatController {
     const GS = await import("@mkkellogg/gaussian-splats-3d");
     const response = await fetch(splatUrl(n, "json"));
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    const camera: CameraFile = await response.json();
+    const camera = (await response.json()) as CameraFile;
     if (this.disposed) return;
     this.home = camera;
 
@@ -154,6 +162,7 @@ export class SplatController {
     if (this.disposed) return;
     this.viewer.start();
     this.info.count = this.viewer.splatMesh.getSplatCount();
+    this.home = this.centred(this.home);
     await this.loadCracks(n);
     await this.loadLines(n);
     if (this.disposed) return;
@@ -330,6 +339,81 @@ export class SplatController {
   flyIn(ms = 1800) {
     this.nudge(55, 22, 1.6);
     this.resetView(ms);
+  }
+
+  /**
+   * The opening view: the whole section, in the middle of the screen's free part. Its camera file's target is the
+   * reconstruction's origin, which is not always the middle of the road it holds, and its distance (about 2 m)
+   * is too close for a large section. So the Gaussians' places are sampled, their spread across and up the screen
+   * measured (leaving out the few strays at each end, SPREAD), the view aimed at the middle of that spread, and
+   * stepped back, if need be, until the spread fits the free part of the screen: what the data sheet leaves (the
+   * right on a computer, the bottom on a phone) less the viewer's own bars. The camera keeps its file's direction.
+   */
+  private centred(home: CameraFile | null): CameraFile | null {
+    const v = this.viewer;
+    if (!v || !home) return home;
+    const count = v.splatMesh.getSplatCount();
+    if (!count) return home;
+
+    // the camera's direction from the file, and its right and up on the screen
+    const off = home.position.map((p, i) => p - home.target[i]);
+    const near = Math.hypot(...off);
+    const forward = off.map((o) => -o / near);
+    const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = (a: number[]) => {
+      const l = Math.hypot(...a) || 1;
+      return a.map((x) => x / l);
+    };
+    const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const right = unit(cross(forward, home.up));
+    const up = unit(cross(right, forward));
+
+    // the Gaussians' places, sampled, along the screen's right, up and depth
+    const step = Math.max(1, Math.floor(count / 60000));
+    const across: number[] = [], upward: number[] = [], deep: number[] = [];
+    const at = v.camera.position.clone();
+    for (let i = 0; i < count; i += step) {
+      v.splatMesh.getSplatCenter(i, at);
+      const p = [at.x, at.y, at.z];
+      across.push(dot(p, right));
+      upward.push(dot(p, up));
+      deep.push(dot(p, forward));
+    }
+    const sorted = (a: number[]) => a.sort((p, q) => p - q);
+    const share = (a: number[], s: number) => a[Math.min(a.length - 1, Math.floor(a.length * s))];
+    sorted(across);
+    sorted(upward);
+    sorted(deep);
+    const x0 = share(across, SPREAD[0]), x1 = share(across, SPREAD[1]);
+    const y0 = share(upward, SPREAD[0]), y1 = share(upward, SPREAD[1]);
+    const z = share(deep, 0.5);
+
+    // the free part of the screen
+    // (dx, dy: how far the free part's middle is left of and above the screen's middle, in pixels)
+    let freeW = innerWidth, freeH = innerHeight - CHROME.top - CHROME.bottom, dx = 0, dy = (CHROME.bottom - CHROME.top) / 2;
+    const sheet = document.getElementById("viewer-panel");
+    if (sheet && sheet.dataset.open !== "false") {
+      const r = sheet.getBoundingClientRect();
+      if (r.left > innerWidth * 0.5) {
+        freeW = r.left; // a sheet at the right
+        dx = innerWidth / 2 - r.left / 2;
+      } else if (r.top > innerHeight * 0.4) {
+        freeH = r.top - CHROME.top; // a sheet at the bottom
+        dy = innerHeight / 2 - (CHROME.top + r.top) / 2;
+      }
+    }
+
+    // step back until the spread fits: at distance d, a pixel is 2 d tan(fov / 2) / screen height
+    const tan = Math.tan((v.camera.fov * Math.PI) / 360);
+    const fit = (ROOM * Math.max(((x1 - x0) * innerHeight) / freeW, ((y1 - y0) * innerHeight) / freeH)) / (2 * tan);
+    const distance = Math.min(near * FARTHEST, Math.max(near, fit));
+    const perPixel = (2 * distance * tan) / innerHeight;
+
+    // aim at the spread's middle, moved so that it sits in the middle of the free part
+    const mx = (x0 + x1) / 2 + dx * perPixel, my = (y0 + y1) / 2 - dy * perPixel;
+    const target = [0, 1, 2].map((i) => right[i] * mx + up[i] * my + forward[i] * z) as CameraFile["target"];
+    const position = target.map((t, i) => t - forward[i] * distance) as CameraFile["position"];
+    return { ...home, target, position };
   }
 
   /** Ease the camera back to the opening pose over `ms`. */

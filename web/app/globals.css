@@ -27,27 +27,49 @@
   --level-high: var(--red);
   /* behind a photograph or a 3D scene while it loads */
   --media-bg: #0b0b0d;
+  /* under a map, whose road has nothing round it: a darker glass, so the glass panel it lies in shows through */
+  --map-well: rgb(4 4 10 / 0.46);
+
+  /* The wallpaper (components/Wallpaper.tsx): what the glass has to show and bend, a nebula of indigo and violet
+     that drifts slowly, spread over the whole screen. Colour by the 60-30-10 rule: dark neutrals for most of the
+     page; the cool indigo and violet, about a third, seen through the glass; and
+     red, the one warm hue, kept for the cracks and the primary action, which come forward against the cool field.
+     This still gradient of the same colours stands in until the nebula's first frame, and where it cannot run. */
+  --wallpaper:
+    radial-gradient(38% 50% at 50% 42%, rgb(110 70 220 / 0.26), rgb(110 70 220 / 0) 70%),
+    radial-gradient(70% 80% at 50% 34%, rgb(51 26 153 / 0.46), rgb(51 26 153 / 0) 72%),
+    radial-gradient(40% 70% at 102% 56%, rgb(51 26 153 / 0.36), rgb(51 26 153 / 0) 72%),
+    radial-gradient(40% 70% at -2% 50%, rgb(51 26 153 / 0.36), rgb(51 26 153 / 0) 72%),
+    #050509;
   --focus: #ff6961;
 
   /* glass materials: tint, blur, saturation */
   /* clear glass keeps a light smoke tint so labels stay legible over bright concrete */
-  --glass-clear: rgb(16 16 20 / 0.34);
-  --glass-regular: rgb(36 36 40 / 0.42);
-  --glass-thick: rgb(24 24 28 / 0.66);
+  --glass-clear: rgb(14 14 18 / 0.32);
+  --glass-regular: rgb(22 22 32 / 0.22);
+  --glass-thick: rgb(20 20 24 / 0.66);
+  --glass-surface: rgb(16 14 30 / 0.36);
+  --glass-thick-page: rgb(18 18 28 / 0.42); /* .lg-thick on the wallpaper rather than over imagery */
   --glass-rim: linear-gradient(
     150deg,
-    rgb(255 255 255 / 0.62),
-    rgb(255 255 255 / 0.12) 28%,
-    rgb(255 255 255 / 0.02) 55%,
-    rgb(255 255 255 / 0.16) 82%,
-    rgb(255 255 255 / 0.34)
+    rgb(255 255 255 / 0.85),
+    rgb(255 255 255 / 0.18) 24%,
+    rgb(255 255 255 / 0.03) 52%,
+    rgb(255 255 255 / 0.2) 80%,
+    rgb(255 255 255 / 0.5)
   );
   --glass-shadow:
     0 18px 50px -12px rgb(0 0 0 / 0.6),
     0 3px 10px rgb(0 0 0 / 0.28);
   --glass-inner:
-    inset 0 1px 1px rgb(255 255 255 / 0.32),
-    inset 0 -1px 1px rgb(255 255 255 / 0.06);
+    inset 0 1px 1px rgb(255 255 255 / 0.36),
+    inset 0 -1px 1px rgb(255 255 255 / 0.08),
+    inset 0 0 14px rgb(255 255 255 / 0.05);
+  /* a card's lift off the page: the page is near black, so a black shadow does not show; a soft white one,
+     falling under the card, does */
+  --lift:
+    0 16px 44px -14px rgb(255 255 255 / 0.26),
+    0 2px 14px -4px rgb(255 255 255 / 0.12);
 
   /* type: SF on Apple devices, IBM Plex Sans Thai for Thai and elsewhere */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-plex-thai), "Segoe UI Variable",
@@ -217,57 +239,90 @@ kbd {
 }
 
 /* ---------- Liquid Glass materials ---------- */
-.lg,
-.lg-clear,
-.lg-thick {
+/* Glass that bends what is behind it rather than frosting it: a light blur and a light tint, a lens near each
+   shape's edge that magnifies what lies under the rim (components/GlassLens.tsx, in Chromium), and a bright
+   specular rim over it. Each material keeps its blur in --lg-blur; where the lens runs, it goes before the blur.
+   The lens's filter is the element's own (--lg-lens, not inherited, so a glass inside glass does not take its
+   parent's); until it is made, the shared one in GlassFilter stands in. */
+/* a shape lit by liquid metal (components/LiquidMetal.tsx) that is not drawn as a card in some layout sets
+   --metal: off there; not inherited, so that a card inside it keeps its own */
+@property --metal {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --lg-lens {
+  syntax: "*";
+  inherits: false;
+}
+
+/* (in :where, of no weight: a component's own position, radius or filter wins whichever sheet loads last) */
+:where(.lg, .lg-clear, .lg-thick, .surface) {
   position: relative;
   isolation: isolate;
   border-radius: var(--r-lg);
   corner-shape: squircle;
-  box-shadow: var(--glass-inner), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
 }
 
-/* A flat panel: for page-level panels that sit on the page, not over a photograph or a 3D scene. No blur, no
-   rim: glass is kept for what floats over content (the navigation bar, controls on imagery, the hero card). */
-.surface {
-  position: relative;
-  border-radius: var(--r-lg);
-  background: rgb(28 28 30 / 0.78);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .surface {
-    background: var(--bg-elevated);
+@media (prefers-reduced-transparency: no-preference) {
+  .lens :is(.lg, .lg-clear, .lg-thick, .surface) {
+    backdrop-filter: var(--lg-lens, url(#lg-refract)) var(--lg-blur);
   }
 }
 
-.lg {
-  background: linear-gradient(170deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.01) 50%), var(--glass-regular);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: url(#lg-refract) blur(18px) saturate(180%);
-}
-
-.lg-clear {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  background: linear-gradient(170deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.02) 55%), var(--glass-clear);
-  -webkit-backdrop-filter: blur(6px) saturate(170%) brightness(1.08);
-  backdrop-filter: blur(6px) saturate(170%) brightness(1.08);
-  backdrop-filter: url(#lg-refract) blur(4px) saturate(170%) brightness(1.08);
-}
-
+.lg,
+.lg-clear,
 .lg-thick {
-  background: linear-gradient(170deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 45%), var(--glass-thick);
-  -webkit-backdrop-filter: blur(34px) saturate(170%);
-  backdrop-filter: blur(34px) saturate(170%);
-  backdrop-filter: url(#lg-refract) blur(30px) saturate(170%);
+  box-shadow: var(--glass-inner), var(--glass-shadow);
+}
+
+/* a glass card that stands on the page rather than over imagery: lifted by --lift; a text panel there needs less
+   tint than over the point cloud, as the wallpaper behind it is dark */
+.lg.lift,
+.lg-thick.lift {
+  box-shadow: var(--glass-inner), var(--lift);
+}
+
+.lg-thick.lift {
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 45%), var(--glass-thick-page);
+}
+
+/* floating bars, cards and widgets */
+.lg {
+  --lg-blur: blur(5px) saturate(180%) brightness(1.05);
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 50%), var(--glass-regular);
+}
+
+/* small controls over imagery: the clearest; what is behind is dimmed a little, and the labels have a text shadow,
+   so that they read over bright concrete */
+.lg-clear {
+  --lg-blur: blur(2px) saturate(160%) brightness(0.9);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%), var(--glass-clear);
+}
+
+/* panels with running text over imagery: more blur and tint, and what is behind dimmed, so that grey text reads
+   over the bright reconstruction too */
+.lg-thick {
+  --lg-blur: blur(14px) saturate(160%) brightness(0.8);
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 45%), var(--glass-thick);
+}
+
+/* page-level panels (the demo pages' tiles, window, card and table, the footer): glass on the page's photograph,
+   with a little more tint than .lg for the figures on it, and lifted off the page */
+.surface {
+  --lg-blur: blur(8px) saturate(170%) brightness(0.86);
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 40%), var(--glass-surface);
+  box-shadow: var(--glass-inner), var(--lift);
 }
 
 /* specular rim: a 1 px gradient ring, bright where light enters (top left) and exits (bottom right) */
 .lg::after,
 .lg-clear::after,
-.lg-thick::after {
+.lg-thick::after,
+.surface::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -282,6 +337,76 @@ kbd {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
+}
+
+/* Without hardware acceleration (lib/low-power.ts) the backdrop filters are drawn by the CPU on every frame: the
+   glass is then tinted enough to read without them, and filters nothing */
+.low-power :is(.lg, .lg-clear, .lg-thick, .surface) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.low-power .lg-clear {
+  background: rgb(14 14 18 / 0.62);
+}
+
+.low-power .lg {
+  background: rgb(22 22 32 / 0.8);
+}
+
+.low-power .lg-thick {
+  background: rgb(20 20 28 / 0.9);
+}
+
+.low-power .surface {
+  background: rgb(16 14 30 / 0.74);
+}
+
+/* ---------- the wallpaper (components/Wallpaper.tsx) ---------- */
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wallpaper);
+}
+
+/* the nebula: a small canvas scaled up to the screen; it fades in over the still gradient once drawn */
+.wallpaper canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.wallpaper canvas[data-drawn="true"] {
+  opacity: 1;
+}
+
+/* a fine grain over it, so that the scaled-up nebula does not band, and a vignette */
+.wallpaper::before,
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wallpaper::before {
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.wallpaper::after {
+  background: radial-gradient(ellipse at 50% 50%, rgb(9 9 11 / 0) 55%, rgb(9 9 11 / 0.65) 100%);
+}
+
+/* a shape with liquid metal (components/LiquidMetal.tsx) is outlined by the metal's rim: the glass rim, drawn
+   on the same edge, would read as a second frame */
+[data-metal]::after {
+  content: none !important;
 }
 
 /* ---------- entrances ---------- */
@@ -397,7 +522,8 @@ main {
 @media (prefers-reduced-transparency: reduce) {
   .lg,
   .lg-clear,
-  .lg-thick {
+  .lg-thick,
+  .surface {
     background: var(--bg-elevated);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -412,7 +538,8 @@ main {
 
   .lg::after,
   .lg-clear::after,
-  .lg-thick::after {
+  .lg-thick::after,
+  .surface::after {
     background: rgb(255 255 255 / 0.7);
   }
 }

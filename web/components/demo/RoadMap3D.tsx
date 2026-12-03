@@ -2,15 +2,27 @@
 
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import * as THREE from "three";
 import { ROAD_BASE, packedPoints, type PackedPoints } from "@/lib/roadPoints";
-import { getPlace, pad2, type Section } from "@/lib/sections";
+import { getPlace, type Section } from "@/lib/sections";
 import styles from "./RoadMap3D.module.css";
+import { KeepContext } from "@/components/KeepContext";
+import { SignButton } from "./Sign";
+import signStyle from "./Sign.module.css";
 
 /**
- * A survey's map in 3D: the surveyed road's surface as a point cloud that can be turned, with each section's
- * number standing at its place and a ring on the road as large as the section.
+ * A survey's map in 3D: the surveyed road's surface as a point cloud that can be turned, with a sign standing at
+ * each section's place (its number on a board, on a pole whose foot is the place).
  *   - The cloud and the places share one frame (lib/road-map.json: x east, y up, z south, metres): the road was
  *     reconstructed from the walk clips, and every section's clip was registered in it. The cloud is the road's
  *     surface only: what stood on or beside the road is not in it.
@@ -19,9 +31,10 @@ import styles from "./RoadMap3D.module.css";
  *     2 cm on a computer (6.5 million points, 65 MB), 3 cm on a touch screen (3.2 million, 32 MB). A chip tells
  *     how far that download is. The points go to the GPU as they are stored
  *     (16-bit fractions of the cloud's box), which halves their memory there.
- *   - A number is a button that chooses its section, as on the flat map (SectionMap) that this stands in for.
- *     The numbers are ordinary buttons laid over the canvas; every frame the scene tells where each one's place
- *     is on screen, and numbers that would overlap there are moved apart (APART pixels).
+ *   - A sign's board is a button that chooses its section, as on the flat map (SectionMap) that this stands in
+ *     for. The boards are ordinary buttons laid over the canvas, and the poles an SVG over it; every frame the
+ *     scene tells where each place is on screen. Boards that would overlap there are moved apart, side by side or
+ *     one over the other; a pole then leans or grows, and its foot stays on the place.
  *   - With a mouse, dragging turns the view and the wheel zooms only with Ctrl held, so that the page still
  *     scrolls over the map. On a touch screen the map takes gestures only after *explore* is pressed, for the
  *     same reason. The buttons zoom and bring the opening view back on both.
@@ -32,10 +45,15 @@ const FIRST = { url: `${ROAD_BASE}/surface_10cm.bin`, cell: 0.1 };
 const COMPUTER = { url: `${ROAD_BASE}/surface_2cm.bin`, cell: 0.02 };
 const TOUCH = { url: `${ROAD_BASE}/surface_3cm.bin`, cell: 0.03 };
 // The opening view looks at the middle of the sections from the south, 38 degrees off straight down, from as
-// near as still holds every section in the frame with CLEAR pixels to spare (more at the bottom, for the buttons).
+// near as still holds every section in the frame with CLEAR pixels to spare (more at the top, for the signs, and
+// at the bottom, for the buttons).
 const TILT = (38 * Math.PI) / 180;
-const CLEAR = { side: 34, top: 34, bottom: 78 };
-const APART = 30; // pixels: numbers closer than this on screen are moved apart
+const CLEAR = { side: 34, top: 80, bottom: 78 };
+// a sign, in pixels: the pole's height, and the board's size (Sign.module.css) with a gap kept between boards
+const RISE = 28;
+const BOARD = { width: 32, height: 24, gap: 4 };
+// a sign's brief (Sign.module.css): its width, about its height, and the room kept to the canvas's edge
+const BRIEF = { width: 216, height: 126, margin: 8, gap: 10 };
 const NEAR = 8; // metres: the closest and the farthest the camera goes from what it looks at
 const FAR = 700;
 
@@ -111,19 +129,29 @@ interface RigProps {
   onTurn: (angle: number) => void;
   /** Called when the visitor first moves the view: turning, zooming, or a zoom button. */
   onMoved: () => void;
-  /** Where place `index` is on the canvas, in CSS pixels from its top left; `shown` is false behind the camera. */
-  onPlace: (index: number, x: number, y: number, shown: boolean) => void;
+  /** Where sign `index` stands on the canvas, in CSS pixels from its top left: its foot (the place) and the middle
+   *  of its board's lower edge. `shown` is false when the place is behind the camera. `width` and `height` are the
+   *  canvas's. */
+  onPlace: (index: number, sign: Sign, width: number, height: number) => void;
+}
+
+interface Sign {
+  footX: number;
+  footY: number;
+  boardX: number;
+  boardY: number;
+  shown: boolean;
 }
 
 /** Hands the buttons outside the canvas their way to the camera, and tells every frame which way north is on
- *  screen and where each number's place is. */
+ *  screen and where each sign stands. */
 function Rig({ places, onReady, onTurn, onMoved, onPlace }: RigProps) {
   const controls = useThree((state) => state.controls) as Controls | null;
   const invalidate = useThree((state) => state.invalidate);
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
   const seen = useMemo(() => new THREE.Vector3(), []);
-  const screen = useRef<{ x: number; y: number; shown: boolean }[]>([]); // where the numbers go this frame
+  const screen = useRef<Sign[]>([]); // where the signs stand this frame
   const moved = useRef(false); // the visitor has turned or zoomed the view since it was last fitted
 
   // Put the camera on the opening view for a frame of this size.
@@ -194,37 +222,39 @@ function Rig({ places, onReady, onTurn, onMoved, onPlace }: RigProps) {
 
   useFrame(({ camera, size }) => {
     onTurn(controls ? controls.getAzimuthalAngle() : 0);
-    if (screen.current.length !== places.length) screen.current = places.map(() => ({ x: 0, y: 0, shown: false }));
-    const spots = screen.current;
+    if (screen.current.length !== places.length) {
+      screen.current = places.map(() => ({ footX: 0, footY: 0, boardX: 0, boardY: 0, shown: false }));
+    }
+    const signs = screen.current;
     places.forEach((place, index) => {
       seen.set(place.x, place.y, place.z).project(camera);
-      const spot = spots[index];
-      spot.x = (seen.x * 0.5 + 0.5) * size.width;
-      spot.y = (0.5 - seen.y * 0.5) * size.height;
-      spot.shown = seen.z > -1 && seen.z < 1;
+      const sign = signs[index];
+      sign.footX = sign.boardX = (seen.x * 0.5 + 0.5) * size.width;
+      sign.footY = (0.5 - seen.y * 0.5) * size.height;
+      sign.boardY = sign.footY - RISE;
+      sign.shown = seen.z > -1 && seen.z < 1;
     });
-    // numbers that would overlap are pushed apart, a little at a time, along the line between them; two on one
-    // spot part sideways
-    for (let round = 0; round < 12; round++) {
-      for (let a = 0; a < spots.length; a++) {
-        for (let b = a + 1; b < spots.length; b++) {
-          let dx = spots[b].x - spots[a].x, dy = spots[b].y - spots[a].y;
-          let gap = Math.hypot(dx, dy);
-          if (gap >= APART) continue;
-          if (gap < 0.5) {
-            dx = 1;
-            dy = 0;
-            gap = 1;
-          }
-          const push = (APART - gap) / 2;
-          spots[a].x -= (dx / gap) * push;
-          spots[a].y -= (dy / gap) * push;
-          spots[b].x += (dx / gap) * push;
-          spots[b].y += (dy / gap) * push;
+    // Boards that would overlap are moved apart, a little at a time: side by side when they overlap less that way
+    // (each moves half), else the upper one goes up. A board never goes below its own pole's height.
+    const across = BOARD.width + BOARD.gap, up = BOARD.height + BOARD.gap;
+    for (let round = 0; round < 16; round++) {
+      for (let a = 0; a < signs.length; a++) {
+        for (let b = a + 1; b < signs.length; b++) {
+          const one = signs[a], other = signs[b];
+          if (!one.shown || !other.shown) continue;
+          const dx = other.boardX - one.boardX, dy = other.boardY - one.boardY;
+          const sideways = across - Math.abs(dx), upwards = up - Math.abs(dy);
+          if (sideways <= 0 || upwards <= 0) continue;
+          if (sideways <= upwards) {
+            const way = dx !== 0 ? Math.sign(dx) : other.footX >= one.footX ? 1 : -1;
+            one.boardX -= (way * sideways) / 2;
+            other.boardX += (way * sideways) / 2;
+          } else if (dy <= 0) other.boardY -= upwards;
+          else one.boardY -= upwards;
         }
       }
     }
-    spots.forEach((spot, index) => onPlace(index, spot.x, spot.y, spot.shown));
+    signs.forEach((sign, index) => onPlace(index, sign, size.width, size.height));
   });
   return null;
 }
@@ -240,6 +270,8 @@ interface Props {
   onError: () => void;
   label: string;
   nameOf: (n: number) => string;
+  /** A section's brief, opened on its sign while the mouse is on it. */
+  brief?: (n: number) => ReactNode;
   words: {
     hint: string;
     explore: string;
@@ -252,15 +284,32 @@ interface Props {
   className?: string;
 }
 
-export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint, onReady, onError, label, nameOf, words, className }: Props) {
+export default function RoadMap3D({
+  sections,
+  chosen,
+  pointed,
+  onChoose,
+  onPoint,
+  onReady,
+  onError,
+  label,
+  nameOf,
+  brief,
+  words,
+  className,
+}: Props) {
   const [cloud, setCloud] = useState<{ points: PackedPoints; cell: number } | null>(null);
   const [arriving, setArriving] = useState<number | null>(null); // how far the full cloud's download is, 0 to 100
   const [exploring, setExploring] = useState(false);
   const coarse = useSyncExternalStore(watchPointer, () => window.matchMedia("(pointer: coarse)").matches, () => false);
   const frame = useRef<HTMLDivElement>(null);
   const compass = useRef<HTMLSpanElement>(null);
-  const numbers = useRef<(HTMLLIElement | null)[]>([]);
+  const boards = useRef<(HTMLLIElement | null)[]>([]);
+  const poles = useRef<(SVGGElement | null)[]>([]);
   const api = useRef<Api | null>(null);
+  // a new canvas, should the browser take the WebGL context back and keep it (KeepContext); the points are kept
+  const [generation, setGeneration] = useState(0);
+  const remake = useCallback(() => setGeneration((g) => g + 1), []);
 
   // the 10 cm cloud first, for the opening view of the whole road
   useEffect(() => {
@@ -319,11 +368,30 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
   const turn = useCallback((angle: number) => {
     if (compass.current) compass.current.style.rotate = `${angle}rad`; // the arrow keeps pointing north
   }, []);
-  const place = useCallback((index: number, x: number, y: number, shown: boolean) => {
-    const el = numbers.current[index];
-    if (!el) return;
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    el.style.visibility = shown ? "visible" : "hidden";
+  const place = useCallback((index: number, sign: Sign, width: number) => {
+    const board = boards.current[index], pole = poles.current[index];
+    const visibility = sign.shown ? "visible" : "hidden";
+    if (board) {
+      board.style.transform = `translate(${sign.boardX.toFixed(1)}px, ${sign.boardY.toFixed(1)}px)`;
+      board.style.visibility = visibility;
+      // the brief floats above the board (its height, a gap, the brief), or below it where there is no room above;
+      // it moves in from the sides' edges
+      const half = BRIEF.width / 2 + BRIEF.margin;
+      const shift = Math.round(Math.min(Math.max(sign.boardX, half), Math.max(half, width - half)) - sign.boardX);
+      const below = sign.boardY - BOARD.height - BRIEF.gap - BRIEF.height < BRIEF.margin ? "true" : "false";
+      if (board.style.getPropertyValue("--shift") !== `${shift}px`) board.style.setProperty("--shift", `${shift}px`);
+      if (board.dataset.below !== below) board.dataset.below = below;
+    }
+    if (pole) {
+      const [line, foot] = pole.children;
+      line.setAttribute("x1", sign.footX.toFixed(1));
+      line.setAttribute("y1", sign.footY.toFixed(1));
+      line.setAttribute("x2", sign.boardX.toFixed(1));
+      line.setAttribute("y2", sign.boardY.toFixed(1));
+      foot.setAttribute("cx", sign.footX.toFixed(1));
+      foot.setAttribute("cy", sign.footY.toFixed(1));
+      pole.style.visibility = visibility;
+    }
   }, []);
 
   const spots = sections.flatMap((s) => {
@@ -342,32 +410,16 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
       role="group"
     >
       <Canvas
+        key={generation}
         className={styles.canvas}
         frameloop="demand"
         dpr={[1, 2]}
         gl={{ antialias: false, powerPreference: "high-performance" }}
         camera={{ position: [0, 160, 125], fov: 32, near: 0.5, far: 2400 }}
       >
+        <KeepContext onLost={remake} />
         {cloud && <Cloud points={cloud.points} cell={cloud.cell} />}
 
-        {spots.map((s) => {
-          const thick = Math.max(0.14, s.radius * 0.06);
-          return (
-            <group key={s.n} position={[s.x, s.y, s.z]}>
-              {/* a ring on the road, as large as the section */}
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} renderOrder={2}>
-                <ringGeometry args={[Math.max(0.05, s.radius - thick), s.radius, 72]} />
-                <meshBasicMaterial
-                  color="#ffffff"
-                  transparent
-                  opacity={s.n === chosen ? 1 : s.n === pointed ? 0.8 : 0.5}
-                  depthTest={false}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            </group>
-          );
-        })}
 
         <OrbitControls
           makeDefault
@@ -380,29 +432,46 @@ export default function RoadMap3D({ sections, chosen, pointed, onChoose, onPoint
         <Rig places={spots} onReady={ready} onTurn={turn} onMoved={onMoved} onPlace={place} />
       </Canvas>
 
-      {/* the numbers: each is moved to its section's place on screen every frame, and hidden until the first */}
-      <ol className={styles.numbers}>
+      {/* the signs: each is moved to its section's place on screen every frame, and hidden until the first; the
+          chosen one's pole is drawn last, over the others */}
+      <svg className={styles.poles} aria-hidden>
+        {[...spots]
+          .sort((a, b) => Number(a.n === chosen) - Number(b.n === chosen))
+          .map((s) => (
+            <g
+              key={s.n}
+              ref={(el) => {
+                poles.current[spots.indexOf(s)] = el;
+              }}
+              data-chosen={s.n === chosen}
+              data-pointed={s.n === pointed}
+              style={{ visibility: "hidden" }}
+            >
+              <line className={signStyle.pole} />
+              <circle className={signStyle.foot} r={s.n === chosen ? 4 : 3} />
+            </g>
+          ))}
+      </svg>
+      <ol className={styles.boards}>
         {spots.map((s, index) => (
           <li
             key={s.n}
             ref={(el) => {
-              numbers.current[index] = el;
+              boards.current[index] = el;
             }}
             data-chosen={s.n === chosen}
             style={{ visibility: "hidden" }}
           >
-            <button
-              type="button"
+            <SignButton
               className={styles.pin}
-              aria-label={nameOf(s.n)}
-              aria-pressed={s.n === chosen}
-              data-pointed={s.n === pointed}
-              onClick={() => onChoose(s.n)}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onPoint(s.n)}
-              onPointerLeave={() => onPoint(null)}
-            >
-              <span className={`${styles.dot} lg-clear mono`}>{pad2(s.n)}</span>
-            </button>
+              n={s.n}
+              name={nameOf(s.n)}
+              chosen={s.n === chosen}
+              pointed={s.n === pointed}
+              brief={brief?.(s.n)}
+              onChoose={() => onChoose(s.n)}
+              onPoint={(on) => onPoint(on ? s.n : null)}
+            />
           </li>
         ))}
       </ol>

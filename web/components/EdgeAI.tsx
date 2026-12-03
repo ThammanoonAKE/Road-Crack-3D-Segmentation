@@ -56,7 +56,7 @@ export function EdgeAI() {
         </div>
 
         <div className={styles.grid}>
-          <figure className={`${styles.player} lg`} data-reveal="left">
+          <figure className={`${styles.player} lg lift`} data-reveal="left">
             <div className={styles.screen}>
               <video
                 ref={video}
@@ -85,7 +85,7 @@ export function EdgeAI() {
             <figcaption className={styles.caption}>{e.videoCaption}</figcaption>
           </figure>
 
-          <div className={`${styles.stats} lg-thick`} data-reveal="right" style={{ "--i": 1 } as React.CSSProperties}>
+          <div className={`${styles.stats} lg-thick lift`} data-reveal="right" style={{ "--i": 1 } as React.CSSProperties}>
             <table className={styles.table}>
               <caption className={styles.tableCaption}>{e.tableCaption}</caption>
               <thead>

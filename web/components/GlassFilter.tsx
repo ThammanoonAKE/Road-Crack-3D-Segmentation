@@ -24,19 +24,3 @@ export function GlassFilter() {
     </svg>
   );
 }
-
-/** The photograph every page floats on: the eight highlighted reconstructions, blurred into colour. */
-export function Ambient() {
-  return (
-    <div
-      aria-hidden
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: -1,
-        background:
-          "linear-gradient(rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.38)), radial-gradient(120% 80% at 50% 0%, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.6) 100%), url(/media/ambient.webp) center / cover no-repeat, #0b0b0d",
-      }}
-    />
-  );
-}

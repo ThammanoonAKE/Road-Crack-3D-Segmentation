@@ -43,6 +43,8 @@ declare module "@mkkellogg/gaussian-splats-3d" {
     splatMesh: {
       devicePixelRatio: number;
       getSplatCount(): number;
+      /** Where Gaussian `index` is, in the scene, into `out`. */
+      getSplatCenter(index: number, out: Vec3): void;
       getSplatDataTextures(): { baseData: { colors: Uint8Array }; centerColors: DataTexture };
     };
     keyDownListener: ((e: KeyboardEvent) => void) | null;

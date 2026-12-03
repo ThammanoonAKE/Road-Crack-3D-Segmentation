@@ -194,11 +194,11 @@ export function ViewerApp({ n }: { n: number }) {
       />
 
       <header className={styles.top}>
-        <Link href={back} className={`${styles.back} lg-clear`} aria-label={v.back}>
+        <Link href={back} className={`${styles.back} lg-clear`} aria-label={v.back} data-lit="button">
           <ArrowLeft />
           <Mark className={styles.mark} />
         </Link>
-        <nav className={`${styles.sections} lg-clear`} aria-label={v.sectionNav}>
+        <nav className={`${styles.sections} lg-clear`} aria-label={v.sectionNav} data-lit="card">
           {SECTIONS.map((s) => (
             <Link
               key={s.n}
@@ -214,7 +214,9 @@ export function ViewerApp({ n }: { n: number }) {
         <LangSwitch className={styles.lang} />
       </header>
 
-      <aside id="viewer-panel" className={`${styles.panel} lg-thick`} data-open={panelOpen} aria-label={v.data}>
+      <aside id="viewer-panel" className={`${styles.panel} lg-thick`} data-open={panelOpen} aria-label={v.data} data-lit="card">
+        {/* the sheet's content scrolls inside it, so the sheet clips nothing round it (its liquid-metal light) */}
+        <div className={styles.panelScroll}>
         <div className={styles.panelHead}>
           <p className={`${styles.code} mono`}>SEC-{pad2(n)}</p>
           <h1 className={styles.title}>
@@ -389,10 +391,11 @@ export function ViewerApp({ n }: { n: number }) {
             <dd>{v.sectionKeys}</dd>
           </div>
         </dl>
+        </div>
       </aside>
 
       {/* floating toolbar, iOS tab-bar style */}
-      <div className={`${styles.toolbar} lg`} role="toolbar" aria-label={v.controls}>
+      <div className={`${styles.toolbar} lg`} role="toolbar" aria-label={v.controls} data-lit="card">
         <button
           type="button"
           className={styles.tool}
@@ -456,7 +459,7 @@ export function ViewerApp({ n }: { n: number }) {
 
       {/* the chosen crack line: its level, and how wide, deep and long it is */}
       {line && highlight && (
-        <section className={`${styles.line} lg-thick`} aria-label={v.line} aria-live="polite">
+        <section className={`${styles.line} lg-thick`} aria-label={v.line} aria-live="polite" data-lit="card">
           <div className={styles.lineHead}>
             <Severity level={line.level} label={t.demo.levels[line.level]} />
             <button type="button" className={styles.lineClose} onClick={() => choose(null)} aria-label={v.lineClose}>

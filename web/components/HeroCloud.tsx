@@ -2,7 +2,8 @@
 
 import { PerformanceMonitor, Sparkles } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeepContext } from "./KeepContext";
 import * as THREE from "three";
 import { roadPoints, type RoadPoints } from "@/lib/roadPoints";
 import styles from "./HeroCloud.module.css";
@@ -194,6 +195,9 @@ export default function HeroCloud({
   const [drawn, setDrawn] = useState(false);
   const [visible, setVisible] = useState(true);
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.75));
+  // a new canvas, should the browser take the WebGL context back and keep it (KeepContext)
+  const [generation, setGeneration] = useState(0);
+  const remake = useCallback(() => setGeneration((g) => g + 1), []);
 
   // the points are fetched once; the latest onError is reached through a ref, so a new callback does not refetch
   const fail = useRef(onError);
@@ -229,12 +233,14 @@ export default function HeroCloud({
     <div ref={root} className={styles.cloud} data-drawn={drawn} aria-hidden>
       {cloud && (
         <Canvas
+          key={generation}
           dpr={dpr}
           frameloop={visible ? "always" : "never"}
           camera={{ fov: FOV, near: 0.1, far: 40, position: [0, 2, 2] }}
           gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
           style={{ pointerEvents: "none" }}
         >
+          <KeepContext onLost={remake} />
           <PerformanceMonitor onDecline={() => setDpr(1)} />
           <Road
             cloud={cloud}
