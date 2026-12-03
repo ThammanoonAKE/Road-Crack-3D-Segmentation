@@ -2,6 +2,7 @@
 .scroll {
   container-type: inline-size;
   overflow-x: auto;
+  overflow-y: hidden; /* a row magnified under the mouse must not make the box scroll down */
 }
 
 .table {
@@ -136,6 +137,36 @@
 .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* The row under the mouse grows, as the viewer's sheet's rows do: taller, with a little overshoot, and each of its
+   cells magnified from where its content stands (the section from its start, the figures and the arrow from their
+   end), so that none runs past the table's sides. Its button and link grow by this, not by HoverGrow (data-grow-off
+   on the body). Only with a mouse, and not under reduced motion. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .table tbody th button {
+    transition: min-height 0.32s var(--spring);
+  }
+
+  .table tbody tr > * {
+    transform-origin: 100% 50%;
+    transition: scale 0.32s var(--spring);
+  }
+
+  .table tbody tr > th,
+  .table tbody tr > .severity {
+    transform-origin: 0 50%;
+  }
+
+  .table tbody tr:hover th button {
+    min-height: 72px;
+    transition: min-height 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .table tbody tr:hover > * {
+    scale: 1.12;
+    transition: scale 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
 
 /* the share of the surface is the figure the page leads with */

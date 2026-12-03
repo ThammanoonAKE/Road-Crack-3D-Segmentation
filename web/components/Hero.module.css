@@ -1,23 +1,31 @@
+/* The first screen: the stage and, under it, the project in brief (the widgets), whole above the fold. The stage
+   takes what the widgets leave. The hero is run up under the floating header (its height, --site-header, and
+   6 px more), so it starts at the top of the screen. */
 .hero {
   position: relative;
-  /* run the photograph up under the floating header so the bar has something to refract */
-  margin-top: -78px;
+  display: flex;
+  flex-direction: column;
+  min-height: min(calc(100svh + 6px), 1100px);
+  margin-top: calc(-1 * var(--site-header) - 6px);
 }
 
 .stage {
   position: relative;
+  flex: 1 0 auto;
   margin: 0;
-  height: min(100svh, 940px);
-  min-height: 640px;
+  min-height: 520px;
 }
 
-/* the photograph fades into the page instead of ending on a hard edge; the glass above it is not masked */
+/* the photograph fades into the page instead of ending on a hard edge; the glass above it is not masked. At the
+   top it fades out below the header's bar (the hero starts 6 px above the screen), so the bar does not cut the
+   road off along its lower edge or carry blurred red cracks of its own. */
 .photo {
   position: absolute;
   inset: 0;
   overflow: hidden; /* no backdrop of its own: the cloud floats over the page's wallpaper */
-  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  --fade: calc(var(--site-header) + 10px);
+  -webkit-mask-image: linear-gradient(180deg, transparent var(--fade), #000 calc(var(--fade) + 120px), #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent var(--fade), #000 calc(var(--fade) + 120px), #000 72%, transparent 100%);
 }
 
 /* The photograph stands in for the live point cloud: it shows only when Hero asks for it (reduced motion, data
@@ -71,8 +79,10 @@
   border-radius: var(--r-xl) !important;
 }
 
+/* by the screen's height too: on a short screen (720 px) the card stays clear of the header with the widgets
+   still above the fold */
 .title {
-  font-size: var(--t-large);
+  font-size: min(var(--t-large), 7.4svh);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.08;
@@ -95,13 +105,14 @@
   justify-items: end;
 }
 
-/* widgets */
+/* widgets: the project in brief, in words for anyone. Each says what it is about, a figure, and a line on it. */
 .widgetsWrap {
   position: relative;
   z-index: 2;
+  width: 100%;
   max-width: calc(var(--maxw) + 2 * var(--gutter));
   margin: calc(var(--s-5) * -1) auto 0;
-  padding: 0 var(--gutter);
+  padding: 0 var(--gutter) var(--s-5);
 }
 
 .widgets {
@@ -113,23 +124,36 @@
 
 .widget {
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: var(--s-2);
-  min-height: 150px;
-  padding: var(--s-5);
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-5) var(--s-5);
   border-radius: var(--r-xl) !important;
+}
+
+.widgetKind {
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  color: var(--label-2);
 }
 
 .widgetValue {
   margin: 0;
-  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.25rem);
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
+.widgetValue small {
+  margin-left: 0.3em;
+  font-size: var(--t-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--label-2);
+}
+
 .widgetLabel {
+  margin: 0;
   font-size: var(--t-footnote);
   line-height: 1.5;
   color: var(--label-2);
@@ -161,7 +185,6 @@
   }
 
   .widget {
-    min-height: 120px;
-    padding: var(--s-4);
+    padding: var(--s-3) var(--s-4) var(--s-4);
   }
 }

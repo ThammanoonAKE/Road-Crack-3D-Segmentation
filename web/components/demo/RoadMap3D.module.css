@@ -148,37 +148,24 @@
   pointer-events: none;
 }
 
-/* zoom in, zoom out, the opening view; on a touch screen, "explore" before them */
-.tools {
-  position: absolute;
+/* zoom in, zoom out, the opening view, and on a touch screen "explore" above them: ThreeUI's glass rail
+   (components/threeui) standing in the map's lower right corner, growing upwards from there; its items lean out
+   to the left, into the map (GLASS_RAIL_RIGHT) */
+.frame .tools {
+  --metal-light: left;
+  top: auto;
   right: 10px;
   bottom: 10px;
+  left: auto;
   z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-capsule) !important;
   corner-shape: round;
+  transform: none;
 }
 
 .tools button {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-capsule);
-  corner-shape: round;
-  background: none;
-  color: var(--label);
+  justify-content: center;
+  min-width: var(--atd-item-height);
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.tools button:hover {
-  background: var(--fill-2);
 }
 
 .tools button:focus-visible {
@@ -186,25 +173,20 @@
   outline-offset: -2px;
 }
 
-.tools svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .tools .explore {
-  padding: 0 var(--s-4);
-  font-size: var(--t-footnote);
   font-weight: 600;
 }
 
 .tools .explore[aria-pressed="true"] {
   background: #fff;
   color: #000;
+}
+
+/* fingers: the dock is still on a touch screen, and its items keep a size a finger can press */
+@media (pointer: coarse) {
+  .tools button {
+    min-height: 40px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

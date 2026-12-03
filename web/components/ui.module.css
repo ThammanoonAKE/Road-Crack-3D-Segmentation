@@ -154,6 +154,14 @@
   transition: color var(--dur-fast) var(--ease-out);
 }
 
+/* options as circles (the language switch): as high as they are wide, so the thumb is a circle too; above the
+   pages' own sizes for the switch's buttons */
+.segmented.round button {
+  min-width: 0;
+  padding: 0;
+  aspect-ratio: 1;
+}
+
 .segmented button[aria-pressed="true"],
 .segmented a[aria-current="page"] {
   color: var(--label);

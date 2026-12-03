@@ -44,7 +44,7 @@
 
 .stage {
   position: sticky;
-  top: 76px;
+  top: calc(var(--site-header) + 4px);
   z-index: 5;
 }
 
@@ -182,7 +182,7 @@
 
   [data-staged="true"] > .window {
     position: sticky;
-    top: 88px;
+    top: calc(var(--site-header) + 16px);
     grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
     gap: 8px;
     height: var(--window);

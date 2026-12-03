@@ -42,8 +42,8 @@ const KIND = {
 } as const;
 type Kind = keyof typeof KIND;
 
-// The action buttons, found by their CSS-module class names (ui.module.css .primary and .secondary,
-// SiteHeader.module.css .cta: names no other module uses), not by importing those style sheets here: imported by
+// The action buttons, found by their class names (ui.module.css .primary and .secondary, and the command bar's
+// .atd-modern__cta: names nothing else uses), not by importing those style sheets here: imported by
 // this component of the root layout, they would be loaded ahead of the pages' own, and change which of two rules
 // of equal weight wins (it once put the viewer's sheet at the screen's left, unscrollable).
 // Any other element asks for it with data-lit="button" or "card" (the map's signs and briefs, the viewer's controls).
@@ -76,7 +76,7 @@ interface Shape {
   ptrS: { x: number; y: number };
   ptrAmt: number;
   ptrSpeed: number;
-  box: { w: number; h: number; unit: number; pad: number; radius: number; squircle: boolean; dpr: number } | null;
+  box: { w: number; h: number; unit: number; pad: number; radius: number; squircle: boolean; side: number; dpr: number } | null;
   stale: boolean; // its size or look changed: measure and draw it
   off: boolean; // its style says --metal: off (a card that is not drawn as one in this layout)
   forget: () => void;
@@ -188,6 +188,7 @@ function makeEngine(onLost: () => void) {
     gl.uniform4f(u.uRipK2, R.facet, R.lobes, R.sharp, R.emit);
     gl.uniform4f(u.uPtr, s.ptrS.x, s.ptrS.y, s.ptrAmt, s.ptrSpeed);
     gl.uniform4f(u.uPtrK, R.ptrRad, R.ptrAmp, R.ptrFast, R.ptrRim);
+    gl.uniform1f(u.uSide, c.side);
   };
 
   /** Draw one shape's picture and copy it into its canvas. */
@@ -203,6 +204,7 @@ function makeEngine(onLost: () => void) {
       S: box.unit * box.dpr,
       rad: Math.min(box.radius, box.w / 2, box.h / 2) * box.dpr,
       sq: box.squircle ? 1 : 0,
+      side: box.side,
     };
     ensure(W, H);
     s.rip.forEach((r, i) => ripArr.set([r.x, r.y, r.t, r.on ? 1 : 0], i * 4));
@@ -478,7 +480,11 @@ function start(onLost: () => void): (() => void) | null {
     s.canvas.style.display = s.off ? "none" : "";
     // the page's corners: squircles where the browser draws corner-shape (globals.css), else circular
     const squircle = /squircle|superellipse\(2\)/.test(style.getPropertyValue("corner-top-left-shape"));
-    s.box = { w, h, unit, pad, radius, squircle, dpr };
+    // a tall shape takes its light from one side, down its whole length, instead of from above (--metal-light: left
+    // for the docks' rails, right for the viewer's sheet at the screen's right)
+    const light = style.getPropertyValue("--metal-light").trim();
+    const side = light === "left" ? 1 : light === "right" ? -1 : 0;
+    s.box = { w, h, unit, pad, radius, squircle, side, dpr };
     const W = Math.round((w + 2 * pad) * dpr), H = Math.round((h + 2 * pad) * dpr);
     if (s.canvas.width !== W || s.canvas.height !== H) {
       s.canvas.width = W;

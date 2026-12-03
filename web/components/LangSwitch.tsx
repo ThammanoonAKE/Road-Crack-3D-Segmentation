@@ -8,6 +8,7 @@ export function LangSwitch({ className }: { className?: string }) {
   return (
     <Segmented
       className={className}
+      round
       label={t.nav.language}
       value={lang}
       onChange={setLang}

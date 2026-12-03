@@ -50,7 +50,7 @@ export function SignButton({
       onPointerEnter={(e) => e.pointerType === "mouse" && onPoint(true)}
       onPointerLeave={() => onPoint(false)}
     >
-      <span className={styles.board} data-chosen={chosen} data-pointed={pointed}>
+      <span className={styles.board} data-chosen={chosen} data-pointed={pointed} data-grow>
         {pad2(n)}
       </span>
       {brief && (

@@ -12,7 +12,10 @@
  *   - textures are larger than one shape's stage and shared by every shape, so each pass is told how its
  *     fragment maps to the texture it reads (uMap, uMap2, the uK* scales);
  *   - uMetal scales the metal (cards, which carry text, show less of it) and uCard swaps the button's scrim,
- *     across the label's band, for one over the card's whole inside.
+ *     across the label's band, for one over the card's whole inside;
+ *   - the light enters from above, or for a tall shape from one side (uSide: 1 the left, -1 the right): the rim is
+ *     brightest on that side, the metal is lit on it (for a button, its lower part), and the shadow that bites
+ *     the bloom falls away from it, so that a rail's light spills from its side.
  */
 
 export const VERT = `#version 300 es
@@ -35,6 +38,7 @@ uniform vec4  uRipK;     // speed, ring width, decay, amplitude
 uniform vec4  uRipK2;    // facet depth, facet count, crest sharpness, emission
 uniform vec4  uPtr;      // xy trailing cursor, z strength, w normalised speed
 uniform vec4  uPtrK;     // radius, base amplitude, speed amplitude, rim lift
+uniform float uSide;     // where the light enters: 0 from above, 1 from the left, -1 from the right (a tall shape's side)
 
 #define PI 3.14159265
 
@@ -121,7 +125,8 @@ void main(){
   float sd = sdBox(d, uHalf, uRad);
   if(sd > uBw*2.5 || sd < -uBw*3.5){ o = vec4(0.); return; }
   float s = perim(d, uHalf, uRad);
-  float top = mix(1., 0.5 + 0.5 * (d.y / uHalf.y), uE[5]);
+  float along = mix(d.y / uHalf.y, -uSide * d.x / uHalf.x, abs(uSide));
+  float top = mix(1., 0.5 + 0.5 * along, mix(uE[5], 0.75, abs(uSide)));
   vec2  p   = vec2(d.x, -d.y) / uS;
   float lift = 1. + uPress * uE[6] + ripple(p, uT) * uE[7] + pointerW(p) * uPtrK.w;
   o = vec4(vec3(
@@ -200,7 +205,8 @@ void main(){
   }
   col /= wsum;
   col = pow(col, vec3(uP[15]));
-  float lit = smoothstep(uP[18], uP[19], q.y - valleyAt(q, t));
+  vec2  qs  = mix(q, vec2(q.y, -uSide * q.x), abs(uSide));   // the light's frame: across is down, or towards the side
+  float lit = smoothstep(uP[18], uP[19], qs.y - valleyAt(qs, t));
   lit *= mix(1., lit, 0.55);
   col *= uP[16] * lit;
   col = col * (1. + rip * 1.15 + well * 0.60);
@@ -270,7 +276,7 @@ void main(){
   float rip = ripple(vec2(d.x, -d.y) / uS, uT);
   core += vec3(rip * rip) * uRipK2.w * pill * mix(1., 0.42, veil);
 
-  float sdSh = sdBox(d + vec2(0., uS * 0.31), uHalf * 0.94, uRad * 0.94);
+  float sdSh = sdBox(d + mix(vec2(0., uS * 0.31), vec2(-uSide * uS * 0.31, 0.), abs(uSide)), uHalf * 0.94, uRad * 0.94);
   float occl = uOccl * exp(-max(sdSh, 0.) / (uS * 0.375));
   vec3 rgb = core + glow * uGlowGain * mix(1., uGlowIn, pill) * (1. - occl * (1. - pill));
 

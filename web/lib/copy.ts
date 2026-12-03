@@ -23,11 +23,13 @@ const th = {
     views: { model: "แบบจำลอง", trace: "เส้นรอยแตก", highlight: "ไฮไลต์" },
     viewsLabel: "รูปแบบการแสดงภาพ",
   },
+  // The project in brief, for anyone: accuracy is the model's F-score on the test set (0.877, see model.metrics),
+  // speed its time per frame (7.8 ms, see edge), the photos crack_merged's (model.rows), the levels demo.levels
   figures: [
-    { value: "8 / 8", label: "หลุมที่สร้างแบบจำลองและระบุรอยแตกแล้ว" },
-    { value: "2.3–7.1%", label: "สัดส่วนเกาเซียนที่เป็นรอยแตกในแต่ละหลุม" },
-    { value: "7.8 ms", label: "ต่อเฟรมบน TensorRT BF16 ที่ 960×544" },
-    { value: "42–47 ms", label: "ความหน่วงของภาพซ้อน ในการจำลองกล้อง 30 fps" },
+    { kind: "ความแม่นยำ", value: "88%", unit: "", label: "ในการหารอยแตก บนภาพที่ไม่เคยเห็นมาก่อน" },
+    { kind: "ความเร็ว", value: "0.008", unit: "วินาที", label: "ต่อภาพ เร็วพอตรวจวิดีโอสดได้ทุกเฟรม" },
+    { kind: "ข้อมูลที่ใช้สอนโมเดล", value: "11,503", unit: "ภาพ", label: "ภาพรอยแตกจาก 12 แหล่งข้อมูล" },
+    { kind: "ประเมินความเสียหาย", value: "3", unit: "ระดับ", label: "เล็กน้อย ปานกลาง สูง ตามเกณฑ์กรมทางหลวง" },
   ],
   dashboard: {
     title: "แดชบอร์ดสำรวจรอยแตก",
@@ -316,10 +318,10 @@ const en: Copy = {
     viewsLabel: "Image mode",
   },
   figures: [
-    { value: "8 / 8", label: "sections reconstructed and labelled" },
-    { value: "2.3–7.1%", label: "of Gaussians labelled as crack per section" },
-    { value: "7.8 ms", label: "per frame on TensorRT BF16 at 960×544" },
-    { value: "42–47 ms", label: "overlay latency in a 30 fps camera simulation" },
+    { kind: "Accuracy", value: "88%", unit: "", label: "at finding cracks, in photos the model had never seen" },
+    { kind: "Speed", value: "0.008", unit: "s", label: "per image: fast enough to check live video, every frame" },
+    { kind: "Training data", value: "11,503", unit: "photos", label: "of cracks, from 12 sources, taught the model" },
+    { kind: "Damage rating", value: "3", unit: "levels", label: "low, medium and high, by the Department of Highways' criteria" },
   ],
   dashboard: {
     title: "Crack survey dashboard",

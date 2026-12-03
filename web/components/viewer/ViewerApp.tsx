@@ -23,6 +23,8 @@ import { LEVELS, WIDEST_MM } from "@/lib/severity";
 import { SplatController, hasWebGL2, type CrackLine, type Stage } from "@/lib/splat-controller";
 import { surveyOf } from "@/lib/surveys";
 import { Severity } from "../demo/Severity";
+import { COMMAND_BAR_FOOT, GLASS_RAIL, SHEET_ROWS, useDock } from "../threeui/useDock";
+import "../threeui/animated-top-dock.css";
 import ui from "../ui.module.css";
 import styles from "./ViewerApp.module.css";
 
@@ -35,7 +37,12 @@ export function ViewerApp({ n }: { n: number }) {
   const section = getSection(n)!;
   const metrics = getMetrics(n);
   const place = getPlace(n); // where the section is on the road; the row opens a street map
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  // the docks (components/threeui): the toolbar is the command bar at the foot of the screen, the sections a glass rail
+  const toolDock = useRef<HTMLDivElement>(null);
+  const sectionDock = useRef<HTMLDivElement>(null);
+  useDock(toolDock, COMMAND_BAR_FOOT, lang);
+  useDock(sectionDock, GLASS_RAIL);
   const v = t.viewer;
   const router = useRouter();
 
@@ -182,8 +189,14 @@ export function ViewerApp({ n }: { n: number }) {
   const pct = share(section) * 100;
   const ready = status === "ready";
 
+  // The sheet's rows are a glass rail of their own (components/threeui): the row under the mouse grows and leans out
+  // to the left, into the scene. Made anew when the rows change: the language, the section, and the reconstruction
+  // being ready, when the render choice takes the place of a dash.
+  const panelDock = useRef<HTMLDivElement>(null);
+  useDock(panelDock, SHEET_ROWS, `${lang} ${n} ${ready} ${byLevel}`);
+
   return (
-    <div ref={app} className={styles.app} data-panel={panelOpen}>
+    <div ref={app} className={`${styles.app} atd-scale`} data-panel={panelOpen} data-dock-frame>
       <div
         ref={stage}
         className={styles.stage}
@@ -198,25 +211,33 @@ export function ViewerApp({ n }: { n: number }) {
           <ArrowLeft />
           <Mark className={styles.mark} />
         </Link>
-        <nav className={`${styles.sections} lg-clear`} aria-label={v.sectionNav} data-lit="card">
+        <LangSwitch className={styles.lang} />
+      </header>
+
+      {/* the sections, down a glass rail at the left edge: the number under the mouse and its neighbours grow */}
+      <nav className={`${styles.sections} atd-glass__rail`} aria-label={v.sectionNav} data-lit="card">
+        <div ref={sectionDock} className="atd-glass__dock" data-dock-state="idle" data-dock-max="0.00">
           {SECTIONS.map((s) => (
             <Link
               key={s.n}
               href={`/viewer/${s.n}`}
-              className="mono"
+              className="atd-glass__item mono"
+              data-dock-item
               aria-current={s.n === n ? "page" : undefined}
               aria-label={`${v.section} ${s.n}`}
             >
-              {pad2(s.n)}
+              {/* the round button itself: the dock grows the item's box, and this circle is magnified in it */}
+              <span className={styles.sectionDot} data-lit={s.n === n ? "button" : undefined}>
+                {pad2(s.n)}
+              </span>
             </Link>
           ))}
-        </nav>
-        <LangSwitch className={styles.lang} />
-      </header>
+        </div>
+      </nav>
 
       <aside id="viewer-panel" className={`${styles.panel} lg-thick`} data-open={panelOpen} aria-label={v.data} data-lit="card">
         {/* the sheet's content scrolls inside it, so the sheet clips nothing round it (its liquid-metal light) */}
-        <div className={styles.panelScroll}>
+        <div ref={panelDock} className={styles.panelScroll} data-dock-state="idle" data-dock-max="0.00">
         <div className={styles.panelHead}>
           <p className={`${styles.code} mono`}>SEC-{pad2(n)}</p>
           <h1 className={styles.title}>
@@ -225,7 +246,7 @@ export function ViewerApp({ n }: { n: number }) {
         </div>
 
         <dl className={styles.group}>
-          <div>
+          <div data-dock-item>
             <dt>{v.crack}</dt>
             <dd className="mono">
               <span className={styles.meter} aria-hidden>
@@ -234,12 +255,12 @@ export function ViewerApp({ n }: { n: number }) {
               {pct.toFixed(1)}%
             </dd>
           </div>
-          <div>
+          <div data-dock-item>
             <dt>{v.gaussians}</dt>
             <dd className="mono">{section.gaussians.toLocaleString("en-US")}</dd>
           </div>
           {place && (
-            <div>
+            <div data-dock-item>
               <dt>{v.position}</dt>
               <dd className="mono">
                 <a href={mapLink(place)} className={styles.place} target="_blank" rel="noreferrer">
@@ -249,7 +270,7 @@ export function ViewerApp({ n }: { n: number }) {
               </dd>
             </div>
           )}
-          <div className={styles.quality}>
+          <div className={styles.quality} data-dock-item>
             <dt>{v.render}</dt>
             <dd className="mono" title={info.gpu}>
               {!ready ? (
@@ -271,25 +292,25 @@ export function ViewerApp({ n }: { n: number }) {
         {metrics && (
           <div className={styles.measure}>
             <dl className={styles.group}>
-              <div>
+              <div data-dock-item>
                 <dt>{v.surfaceArea}</dt>
                 <dd className="mono">{metrics.surface_m2.toFixed(1)} m²</dd>
               </div>
-              <div>
+              <div data-dock-item>
                 <dt>{v.crackArea}</dt>
                 <dd className="mono">
                   {metrics.crack_m2.toFixed(2)} m² · {(metrics.crack_share * 100).toFixed(1)}%
                 </dd>
               </div>
-              <div>
+              <div data-dock-item>
                 <dt>{v.crackLength}</dt>
                 <dd className="mono">{metrics.span_m.toFixed(1)} m</dd>
               </div>
-              <div>
+              <div data-dock-item>
                 <dt>{v.crackWidth}</dt>
                 <dd className="mono">{metrics.opening_mm.toFixed(1)} mm</dd>
               </div>
-              <div>
+              <div data-dock-item>
                 <dt>{v.crackDepth}</dt>
                 <dd className="mono">{metrics.depth_mm.toFixed(1)} mm</dd>
               </div>
@@ -304,6 +325,7 @@ export function ViewerApp({ n }: { n: number }) {
             role="switch"
             aria-checked={highlight}
             className={styles.row}
+            data-dock-item
             onClick={() => setHighlight((h) => !h)}
             disabled={!ready}
           >
@@ -311,7 +333,7 @@ export function ViewerApp({ n }: { n: number }) {
               <span className={styles.swatch} data-levels={byLevel} aria-hidden />
               {v.highlight}
             </span>
-            <span className={ui.switch} aria-hidden />
+            <span className={ui.switch} aria-hidden data-grow />
           </button>
           {byLevel && (
             <ul className={styles.legend} aria-label={v.legend}>
@@ -323,7 +345,7 @@ export function ViewerApp({ n }: { n: number }) {
               ))}
             </ul>
           )}
-          <label className={styles.range}>
+          <label className={styles.range} data-dock-item>
             <span>{v.strength}</span>
             <input
               type="range"
@@ -342,6 +364,7 @@ export function ViewerApp({ n }: { n: number }) {
             role="switch"
             aria-checked={dim}
             className={styles.row}
+            data-dock-item
             onClick={() => setDim((d) => !d)}
             disabled={!ready || !highlight}
           >
@@ -349,13 +372,14 @@ export function ViewerApp({ n }: { n: number }) {
               <span className={`${styles.swatch} ${styles.swatchDim}`} aria-hidden />
               {v.dim}
             </span>
-            <span className={ui.switch} aria-hidden />
+            <span className={ui.switch} aria-hidden data-grow />
           </button>
           <button
             type="button"
             role="switch"
             aria-checked={autoRotate}
             className={styles.row}
+            data-dock-item
             onClick={() => setAutoRotate((a) => !a)}
             disabled={!ready}
           >
@@ -363,12 +387,12 @@ export function ViewerApp({ n }: { n: number }) {
               <Rotate />
               {v.autoRotate}
             </span>
-            <span className={ui.switch} aria-hidden />
+            <span className={ui.switch} aria-hidden data-grow />
           </button>
         </div>
 
         <dl className={`${styles.group} ${styles.keys}`}>
-          <div>
+          <div data-dock-item>
             <dt>
               <kbd>←</kbd>
               <kbd>→</kbd>
@@ -377,14 +401,14 @@ export function ViewerApp({ n }: { n: number }) {
             </dt>
             <dd>{v.orbitKeys}</dd>
           </div>
-          <div>
+          <div data-dock-item>
             <dt>
               <kbd>+</kbd>
               <kbd>−</kbd>
             </dt>
             <dd>{v.zoomKeys}</dd>
           </div>
-          <div>
+          <div data-dock-item>
             <dt>
               <kbd>1</kbd>–<kbd>8</kbd>
             </dt>
@@ -394,62 +418,69 @@ export function ViewerApp({ n }: { n: number }) {
         </div>
       </aside>
 
-      {/* floating toolbar, iOS tab-bar style */}
-      <div className={`${styles.toolbar} lg`} role="toolbar" aria-label={v.controls} data-lit="card">
-        <button
-          type="button"
-          className={styles.tool}
-          aria-pressed={highlight}
-          data-accent
-          onClick={() => setHighlight((h) => !h)}
-          disabled={!ready}
-          title={`${v.highlight} (C)`}
-        >
-          <span className={styles.toolSwatch} data-levels={byLevel} aria-hidden />
-          <span className={styles.toolText}>{v.highlight}</span>
-        </button>
-        <button
-          type="button"
-          className={styles.tool}
-          aria-pressed={autoRotate}
-          onClick={() => setAutoRotate((a) => !a)}
-          disabled={!ready}
-          aria-label={v.autoRotate}
-          title={`${v.autoRotate} (A)`}
-        >
-          <Rotate />
-        </button>
-        <button
-          type="button"
-          className={styles.tool}
-          onClick={() => ctrl.current?.resetView()}
-          disabled={!ready}
-          aria-label={v.reset}
-          title={`${v.reset} (R)`}
-        >
-          <Reset />
-        </button>
-        <button
-          type="button"
-          className={styles.tool}
-          onClick={toggleFullscreen}
-          aria-label={fullscreen ? v.exitFullscreen : v.fullscreen}
-          title={`${fullscreen ? v.exitFullscreen : v.fullscreen} (F)`}
-        >
-          {fullscreen ? <Collapse /> : <Expand />}
-        </button>
-        <span className={styles.divider} aria-hidden />
-        <button
-          type="button"
-          className={styles.tool}
-          aria-expanded={panelOpen}
-          aria-controls="viewer-panel"
-          onClick={() => setPanelOpen((o) => !o)}
-          aria-label={panelOpen ? v.hidePanel : v.showPanel}
-          title={panelOpen ? v.hidePanel : v.showPanel}
-        >
-          <Sliders />
-        </button>
+      {/* the command bar at the foot of the screen: the tool under the mouse and its neighbours grow, and rise */}
+      <div className={`${styles.toolbar} atd-modern__bar`} role="toolbar" aria-label={v.controls} data-lit="card">
+        <div ref={toolDock} className="atd-modern__dock" data-dock-state="idle" data-dock-max="0.00">
+          <button
+            type="button"
+            className={`${styles.tool} atd-modern__item`}
+            data-dock-item
+            aria-pressed={highlight}
+            data-accent
+            onClick={() => setHighlight((h) => !h)}
+            disabled={!ready}
+            title={`${v.highlight} (C)`}
+          >
+            <span className={styles.toolSwatch} data-levels={byLevel} aria-hidden />
+            <span className={styles.toolText}>{v.highlight}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.tool} atd-modern__item`}
+            data-dock-item
+            aria-pressed={autoRotate}
+            onClick={() => setAutoRotate((a) => !a)}
+            disabled={!ready}
+            aria-label={v.autoRotate}
+            title={`${v.autoRotate} (A)`}
+          >
+            <Rotate />
+          </button>
+          <button
+            type="button"
+            className={`${styles.tool} atd-modern__item`}
+            data-dock-item
+            onClick={() => ctrl.current?.resetView()}
+            disabled={!ready}
+            aria-label={v.reset}
+            title={`${v.reset} (R)`}
+          >
+            <Reset />
+          </button>
+          <button
+            type="button"
+            className={`${styles.tool} atd-modern__item`}
+            data-dock-item
+            onClick={toggleFullscreen}
+            aria-label={fullscreen ? v.exitFullscreen : v.fullscreen}
+            title={`${fullscreen ? v.exitFullscreen : v.fullscreen} (F)`}
+          >
+            {fullscreen ? <Collapse /> : <Expand />}
+          </button>
+          <span className={styles.divider} aria-hidden />
+          <button
+            type="button"
+            className={`${styles.tool} atd-modern__item`}
+            data-dock-item
+            aria-expanded={panelOpen}
+            aria-controls="viewer-panel"
+            onClick={() => setPanelOpen((o) => !o)}
+            aria-label={panelOpen ? v.hidePanel : v.showPanel}
+            title={panelOpen ? v.hidePanel : v.showPanel}
+          >
+            <Sliders />
+          </button>
+        </div>
       </div>
 
       <p className={`${styles.hint} lg-clear`}>

@@ -216,7 +216,7 @@ export function SurveyApp({ id }: { id: string }) {
                 onClick={() => setHighlight(!highlight)}
               >
                 {d.highlight}
-                <span className={ui.switch} aria-hidden />
+                <span className={ui.switch} aria-hidden data-grow />
               </button>
             </div>
 

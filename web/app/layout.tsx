@@ -6,6 +6,7 @@ import { GlassLens } from "@/components/GlassLens";
 import { Wallpaper } from "@/components/Wallpaper";
 import { LangProvider } from "@/components/LangProvider";
 import { LiquidMetal } from "@/components/LiquidMetal";
+import { HoverGrow } from "@/components/HoverGrow";
 import "./globals.css";
 
 const plexThai = IBM_Plex_Sans_Thai({
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Wallpaper />
         <LangProvider>{children}</LangProvider>
         <LiquidMetal />
+        <HoverGrow />
         {/* Vercel Web Analytics: counts visitors and page views on the deployed site, without cookies */}
         <Analytics />
       </body>

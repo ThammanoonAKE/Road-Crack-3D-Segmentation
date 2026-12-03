@@ -19,6 +19,8 @@ import styles from "./RoadMap3D.module.css";
 import { KeepContext } from "@/components/KeepContext";
 import { SignButton } from "./Sign";
 import signStyle from "./Sign.module.css";
+import { GLASS_RAIL_RIGHT, useDock } from "@/components/threeui/useDock";
+import "@/components/threeui/animated-top-dock.css";
 
 /**
  * A survey's map in 3D: the surveyed road's surface as a point cloud that can be turned, with a sign standing at
@@ -302,6 +304,9 @@ export default function RoadMap3D({
   const [arriving, setArriving] = useState<number | null>(null); // how far the full cloud's download is, 0 to 100
   const [exploring, setExploring] = useState(false);
   const coarse = useSyncExternalStore(watchPointer, () => window.matchMedia("(pointer: coarse)").matches, () => false);
+  // the zoom tools' dock; made anew when the explore button comes or goes, as it is one of its items
+  const toolDock = useRef<HTMLDivElement>(null);
+  useDock(toolDock, GLASS_RAIL_RIGHT, coarse);
   const frame = useRef<HTMLDivElement>(null);
   const compass = useRef<HTMLSpanElement>(null);
   const boards = useRef<(HTMLLIElement | null)[]>([]);
@@ -403,7 +408,8 @@ export default function RoadMap3D({
   return (
     <div
       ref={frame}
-      className={`${styles.frame} ${className ?? ""}`}
+      className={`${styles.frame} atd-scale ${className ?? ""}`}
+      data-dock-frame
       data-ready={!!cloud}
       data-taking={taking}
       aria-label={label}
@@ -487,36 +493,46 @@ export default function RoadMap3D({
         </p>
       )}
 
-      <div className={`${styles.tools} lg-clear`}>
-        {coarse && (
-          <button
-            type="button"
-            className={styles.explore}
-            aria-pressed={exploring}
-            onClick={() => {
-              setExploring(!exploring);
-              setWanted(true);
-            }}
-          >
-            {exploring ? words.done : words.explore}
+      {/* zoom in, zoom out and the opening view, down a glass rail at the map's right edge (components/threeui) */}
+      <div className={`${styles.tools} atd-glass__rail`}>
+        <div ref={toolDock} className="atd-glass__dock" data-dock-state="idle" data-dock-max="0.00">
+          {coarse && (
+            <button
+              type="button"
+              className={`${styles.explore} atd-glass__item`}
+              data-dock-item
+              aria-pressed={exploring}
+              onClick={() => {
+                setExploring(!exploring);
+                setWanted(true);
+              }}
+            >
+              {exploring ? words.done : words.explore}
+            </button>
+          )}
+          <button type="button" className="atd-glass__item" data-dock-item onClick={() => api.current?.zoom(0.7)} aria-label={words.zoomIn} title={words.zoomIn}>
+            <span className="atd-glass__icon" aria-hidden>
+              <svg viewBox="0 0 16 16">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+            </span>
           </button>
-        )}
-        <button type="button" onClick={() => api.current?.zoom(0.7)} aria-label={words.zoomIn} title={words.zoomIn}>
-          <svg viewBox="0 0 16 16" aria-hidden>
-            <path d="M8 3v10M3 8h10" />
-          </svg>
-        </button>
-        <button type="button" onClick={() => api.current?.zoom(1 / 0.7)} aria-label={words.zoomOut} title={words.zoomOut}>
-          <svg viewBox="0 0 16 16" aria-hidden>
-            <path d="M3 8h10" />
-          </svg>
-        </button>
-        <button type="button" onClick={() => api.current?.reset()} aria-label={words.reset} title={words.reset}>
-          <svg viewBox="0 0 16 16" aria-hidden>
-            <path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.78" />
-            <path d="M2.5 2.5v3.25h3.25" />
-          </svg>
-        </button>
+          <button type="button" className="atd-glass__item" data-dock-item onClick={() => api.current?.zoom(1 / 0.7)} aria-label={words.zoomOut} title={words.zoomOut}>
+            <span className="atd-glass__icon" aria-hidden>
+              <svg viewBox="0 0 16 16">
+                <path d="M3 8h10" />
+              </svg>
+            </span>
+          </button>
+          <button type="button" className="atd-glass__item" data-dock-item onClick={() => api.current?.reset()} aria-label={words.reset} title={words.reset}>
+            <span className="atd-glass__icon" aria-hidden>
+              <svg viewBox="0 0 16 16">
+                <path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.78" />
+                <path d="M2.5 2.5v3.25h3.25" />
+              </svg>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );

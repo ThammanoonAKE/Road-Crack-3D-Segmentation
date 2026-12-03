@@ -9,6 +9,7 @@ import { CrackTrace } from "./CrackTrace";
 import { ArrowRight, Cube } from "./Icons";
 import { useLang } from "./LangProvider";
 import { Segmented } from "./Segmented";
+import { lowPower } from "@/lib/low-power";
 import ui from "./ui.module.css";
 import styles from "./Hero.module.css";
 
@@ -23,9 +24,13 @@ const watchMotion = (changed: () => void) => {
   query.addEventListener("change", changed);
   return () => query.removeEventListener("change", changed);
 };
-/** The live point cloud is for visitors who have not asked for less motion or less data; the rest get the photograph. */
+/** The live point cloud is for visitors who have not asked for less motion or less data, and whose browser draws
+ *  with the GPU; the rest get the photograph. (Drawn in software, lib/low-power.ts, the cloud's 180,000 points kept
+ *  fourteen processor cores busy with the page at rest, measured with tools/site_perf.py --soft.) */
 const heroKind = () =>
-  window.matchMedia(STILL).matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+  window.matchMedia(STILL).matches ||
+  (navigator as { connection?: { saveData?: boolean } }).connection?.saveData ||
+  lowPower()
     ? "photo"
     : "cloud";
 
@@ -91,9 +96,13 @@ export function Hero() {
       <div className={styles.widgetsWrap}>
         <dl className={styles.widgets}>
           {t.figures.map((f, i) => (
-            <div key={f.value} className={`${styles.widget} lg lift`} data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
-              <dt className={styles.widgetLabel}>{f.label}</dt>
-              <dd className={styles.widgetValue}>{f.value}</dd>
+            <div key={f.kind} className={`${styles.widget} lg lift`} data-reveal="zoom" style={{ "--i": i } as React.CSSProperties}>
+              <dt className={styles.widgetKind}>{f.kind}</dt>
+              <dd className={styles.widgetValue}>
+                {f.value}
+                {f.unit && <small>{f.unit}</small>}
+              </dd>
+              <dd className={styles.widgetLabel}>{f.label}</dd>
             </div>
           ))}
         </dl>

@@ -101,6 +101,9 @@
   --s-9: 96px;
   --gutter: clamp(16px, 4vw, 48px);
   --maxw: 1240px;
+  /* the site's header: its 12 px above the command bar, whose height is 3.4% of the header's width inside its
+     gutters, from 48 to 68 px (components/threeui/animated-top-dock.css) */
+  --site-header: calc(var(--s-3) + clamp(48px, 0.034 * (100vw - 2 * var(--gutter)), 68px));
 
   /* shape */
   --r-sm: 12px;
@@ -126,7 +129,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: 96px;
+  scroll-padding-top: calc(var(--site-header) + 24px);
   background: var(--bg);
 }
 
@@ -248,6 +251,13 @@ kbd {
 /* a shape lit by liquid metal (components/LiquidMetal.tsx) that is not drawn as a card in some layout sets
    --metal: off there; not inherited, so that a card inside it keeps its own */
 @property --metal {
+  syntax: "*";
+  inherits: false;
+}
+
+/* where liquid metal's light enters a shape: from above (unset), or down one side (left: the docks' rails; right:
+   the viewer's sheet) */
+@property --metal-light {
   syntax: "*";
   inherits: false;
 }

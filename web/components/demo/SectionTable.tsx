@@ -84,7 +84,8 @@ export function SectionTable({ sections, chosen, pointed, onChoose, onPoint, nam
             <th className={styles.go} />
           </tr>
         </thead>
-        <tbody>
+        {/* its rows grow under the mouse by their own rule (SectionTable.module.css), not HoverGrow's */}
+        <tbody data-grow-off>
           {sorted.map((r) => (
             <tr
               key={r.n}
