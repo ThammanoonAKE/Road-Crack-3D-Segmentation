@@ -36,9 +36,6 @@ export const GLASS_RAIL: TopDockOptions = {
   axis: "y",
 };
 
-/** The glass rail at the right edge of its box: its items lean out to the left, into the box. */
-export const GLASS_RAIL_RIGHT: TopDockOptions = { ...GLASS_RAIL, drop: -11 };
-
 /** The viewer's sheet's rows: the glass rail at the right, leaning out less, as a row also grows as a whole
  *  (ViewerApp.module.css) and its sheet's scroll box clips what goes beyond its padding. */
 export const SHEET_ROWS: TopDockOptions = { ...GLASS_RAIL, drop: -6 };

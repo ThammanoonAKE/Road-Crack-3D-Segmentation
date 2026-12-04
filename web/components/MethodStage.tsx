@@ -353,10 +353,12 @@ interface SceneProps {
   scrub: RefObject<number>;
   still: boolean;
   onHighlight: (on: boolean) => void; // the web step switches the highlight on and off
+  warmed: boolean; // the scene's programs are compiled: a first frame can be drawn without waiting for them
+  onWarm: () => void;
   onDrawn: () => void;
 }
 
-function Scene({ road, step, scrub, still, onHighlight, onDrawn }: SceneProps) {
+function Scene({ road, step, scrub, still, warmed, onHighlight, onWarm, onDrawn }: SceneProps) {
   const rig = useMemo(() => build(road), [road]);
   const parts = useMemo(() => phoneParts(), []);
   useEffect(
@@ -430,9 +432,32 @@ function Scene({ road, step, scrub, still, onHighlight, onDrawn }: SceneProps) {
     aim: new THREE.Vector3(),
   });
 
-  // a still stage is drawn once for each step
+  // a still stage is drawn once for each step; and any stage once, off screen, when its programs are compiled
   const invalidate = useThree((three) => three.invalidate);
-  useEffect(() => invalidate(), [step, still, invalidate]);
+  useEffect(() => invalidate(), [step, still, warmed, invalidate]);
+
+  // The stage's programs are compiled as soon as it exists, off the main thread where the browser can
+  // (compileAsync), and MethodStage then draws one frame, which uploads the road's points: all before the stage
+  // scrolls into view. Left to the first frame on screen, this work held the page for 50 to 130 ms as the method
+  // came up under the wheel (a trace of Chrome scrolling the home page).
+  const gl = useThree((three) => three.gl);
+  const scene = useThree((three) => three.scene);
+  const eye = useThree((three) => three.camera);
+  const warm = useRef(onWarm);
+  useEffect(() => {
+    warm.current = onWarm;
+  }, [onWarm]);
+  useEffect(() => {
+    let gone = false;
+    gl.compileAsync(scene, eye)
+      .catch(() => {})
+      .then(() => {
+        if (!gone) warm.current();
+      });
+    return () => {
+      gone = true;
+    };
+  }, [gl, scene, eye]);
 
   useFrame(({ camera, size, viewport, clock }, delta) => {
     if (!points.current || !lines.current || !phone.current || !view.current) return;
@@ -564,6 +589,7 @@ export default function MethodStage({
   const highlight = useRef<HTMLSpanElement>(null);
   const [road, setRoad] = useState<RoadPoints | null>(null);
   const [drawn, setDrawn] = useState(false);
+  const [warm, setWarm] = useState(false);
   const [visible, setVisible] = useState(false);
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.75));
   // a new canvas, should the browser take the WebGL context back and keep it (KeepContext)
@@ -604,7 +630,9 @@ export default function MethodStage({
         <Canvas
           key={generation}
           dpr={dpr}
-          frameloop={still ? "demand" : visible ? "always" : "never"}
+          // off screen nothing is drawn, but for one frame once the programs are compiled (Scene): the first
+          // frame's work is then done before the stage is scrolled to
+          frameloop={still ? "demand" : visible ? "always" : warm && !drawn ? "demand" : "never"}
           camera={{ fov: FOV, near: 0.1, far: 60, position: [0, 4, 5] }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
           style={{ pointerEvents: "none" }}
@@ -619,6 +647,8 @@ export default function MethodStage({
             onHighlight={(on) => {
               if (highlight.current) highlight.current.dataset.on = String(on);
             }}
+            warmed={warm}
+            onWarm={() => setWarm(true)}
             onDrawn={() => setDrawn(true)}
           />
         </Canvas>

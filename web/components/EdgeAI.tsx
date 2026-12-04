@@ -25,15 +25,41 @@ export function EdgeAI() {
   useEffect(() => {
     const v = video.current;
     if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let showing = false;
     const seen = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) v.pause();
+        showing = entry.isIntersecting;
+        if (!showing) v.pause();
         else if (!held.current) v.play().catch(() => {});
       },
       { threshold: 0.5 },
     );
     seen.observe(v);
-    return () => seen.disconnect();
+
+    // The clip is started for a moment, off screen, a few seconds after the page opens, and put back at its
+    // beginning. Started for the first time as it was scrolled to, its decoder and its first frames held the
+    // page's scroll for three frames of 40 to 50 ms (a trace of Chrome scrolling the home page); started ahead,
+    // that is spent while nothing moves, and the clip then starts under the wheel without a hitch (also when the
+    // visitor reads the top of the page for half a minute first). Not on a connection asking for less data.
+    let rest = 0;
+    const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    const warm = window.setTimeout(() => {
+      if (saving || showing || !v.paused) return;
+      v.play()
+        .then(() => {
+          rest = window.setTimeout(() => {
+            if (showing) return;
+            v.pause();
+            v.currentTime = 0;
+          }, 500);
+        })
+        .catch(() => {});
+    }, 3500);
+    return () => {
+      seen.disconnect();
+      window.clearTimeout(warm);
+      window.clearTimeout(rest);
+    };
   }, []);
 
   const toggle = () => {

@@ -62,11 +62,12 @@ are, reading the spring's value back from the transform the controller writes:
   keeps its icons; on a phone the bar takes the header's width;
 - the viewer's toolbar is the command bar at the foot of the screen, its items rising (drop −3.5) rather than
   dropping; the crack highlight keeps the page's red when on;
-- the viewer's sections and the road map's zoom tools are **glass rails** (the sections' numbers are round buttons
+- the viewer's sections are a **glass rail** (the sections' numbers are round buttons
   of clear glass, the one on screen drawn as the language switch's thumb: the dock grows each item's box, and the
   circle in it is magnified, so that it stays round) (variant *glass*: proximity 44, height
-  growth 30, drop 11), vertical: items grow taller and lean out sideways, the road map's to the left (drop −11), into
-  the map. A rail that grows with its items sits in a box marked `data-dock-frame`, which it cannot resize. Liquid
+  growth 30, drop 11), vertical: items grow taller and lean out sideways. The road map's zoom tools have the glass
+  rail's look but stand still: three small buttons close together were hard to press while they grew and leant out
+  under the mouse, so the one pointed at is only lit (and `data-grow-off` keeps `HoverGrow` from them). A rail that grows with its items sits in a box marked `data-dock-frame`, which it cannot resize. Liquid
   metal lights a rail from the left (`--metal-light: left`) rather than from above: its rim is brightest down its
   whole left side, the metal under the mouse is lit on its left, and the shadow that bites the bloom falls to its
   right, so that the light spills from the left side, not from the foot, where on a shape this tall it gathered.
